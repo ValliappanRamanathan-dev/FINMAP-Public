@@ -35,6 +35,7 @@ test("Shared UI sends no browser credentials, user URL or ledger to the publishe
     assert.equal(new URL(url).pathname, "/FINMAP-Public/interface.json");
     assert.equal(new URL(url).search, "");
     assert.equal(opts.credentials, "omit");
+    assert.equal(opts.redirect, "manual");
     assert.deepEqual(opts.headers, { Accept: "application/json" });
     assert.equal(opts.body, undefined);
     return Response.json(ui);
@@ -60,6 +61,7 @@ test("Unavailable or incompatible UI falls back locally without initiating reloa
     async () => {
       throw Error("offline");
     },
+    async () => Response.redirect("https://example.org"),
     async () => Response.json({ ...ui, protocol: 2 }),
     async () => Response.json({ ...ui, style: "</style>".repeat(20) }),
   ]) {

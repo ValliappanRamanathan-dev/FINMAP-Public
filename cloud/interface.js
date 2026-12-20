@@ -21,7 +21,7 @@ export function compatible(ui) {
 async function readChannel(get) {
   const r = await get(channel, {
     method: "GET",
-    redirect: "error",
+    redirect: "manual",
     credentials: "omit",
     signal: AbortSignal.timeout(4500),
     headers: { Accept: "application/json" },

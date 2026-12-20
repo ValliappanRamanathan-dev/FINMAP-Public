@@ -946,3 +946,8 @@ html:not(.locked) #entry,
     grid-row: 3;
   }
 }
+.trial-note a:focus-visible {
+  outline: 3px solid var(--purple);
+  outline-offset: 3px;
+  border-radius: 3px;
+}

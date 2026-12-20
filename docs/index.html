@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Get FINMAP · Personal finance</title>
+    <link rel="icon" href="touch.png" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f7f7fc;
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        color: #383451;
+      }
+      main {
+        max-width: 880px;
+        padding: 0 24px 40px;
+        margin: auto;
+      }
+      header,
+      .brand {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      header {
+        padding: 26px 0;
+      }
+      .brand {
+        font-weight: 850;
+        font-size: 20px;
+        color: #23203b;
+        letter-spacing: -0.6px;
+      }
+      img {
+        border-radius: 12px;
+      }
+      a {
+        color: #5533c2;
+        font-weight: 650;
+        text-underline-offset: 4px;
+      }
+      section {
+        background: #251645;
+        color: white;
+        padding: clamp(24px, 5vw, 52px);
+        border-radius: 28px;
+        position: relative;
+        overflow: hidden;
+        isolation: isolate;
+      }
+      section:after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        right: -105px;
+        top: -120px;
+        width: 340px;
+        height: 340px;
+        border-radius: 50%;
+        background: conic-gradient(
+          #906aff 44%,
+          #38d6b5 44% 67%,
+          #ffc462 67% 81%,
+          #ff7199 81%
+        );
+        mask: radial-gradient(transparent 44%, black 44.5%);
+        transform: rotate(-28deg);
+      }
+      h1 {
+        font-size: clamp(36px, 6vw, 60px);
+        line-height: 1.04;
+        letter-spacing: -0.055em;
+        max-width: 10em;
+        margin: 0;
+      }
+      section p {
+        color: #e5dcfa;
+        max-width: 26em;
+        margin: 18px 0 26px;
+      }
+      .download {
+        display: inline-block;
+        border-radius: 14px;
+        background: #65ebcc;
+        padding: 14px 21px;
+        text-decoration: none;
+        color: #153030;
+        font-weight: 760;
+      }
+      small {
+        display: block;
+        color: #e5dcfa;
+        margin-top: 10px;
+      }
+      article {
+        padding: 18px 3px 0;
+      }
+      h2 {
+        font-size: 21px;
+        letter-spacing: -0.04em;
+        margin: 12px 0 6px;
+        color: #23203b;
+      }
+      article p {
+        margin: 0;
+      }
+      footer {
+        border-top: 1px solid #dcd8ed;
+        margin-top: 28px;
+        padding: 18px 3px;
+        font-size: 14px;
+      }
+      @media (max-width: 740px) {
+        section:after {
+          width: 134px;
+          height: 134px;
+          right: -62px;
+          top: -64px;
+        }
+        main {
+          padding: 0 16px 20px;
+        }
+        .download {
+          padding: 13px 14px;
+        }
+        h1 {
+          max-width: 85%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <img src="touch.png" width="40" height="40" alt="" />FINMAP
+        </div>
+        <a href="https://github.com/ValliappanRamanathan-dev/FINMAP-Public"
+          >View source</a
+        >
+      </header>
+      <section>
+        <h1>Your money, mapped.</h1>
+        <p>
+          Track income, bills and spending on your iPhone. Import statements or
+          connect a bank with Plaid. Keep your records in your own Cloudflare
+          account.
+        </p>
+        <a
+          class="download"
+          href="https://github.com/ValliappanRamanathan-dev/FINMAP-Public/releases/latest/download/FINMAP-Setup.html"
+          >Download setup ↓</a
+        >
+        <small>One HTML file for Mac and Windows</small>
+      </section>
+      <article>
+        <h2>Setting up for the first time?</h2>
+        <p>
+          Open the downloaded file on your computer. The wizard guides you
+          through Cloudflare setup and gives you a QR code to open your site on
+          iPhone. Plaid is optional. Check each provider’s free plan limits.
+        </p>
+      </article>
+      <article>
+        <h2>Already have a FINMAP site?</h2>
+        <p>
+          Open your own address in Safari and use your existing passkey. Choose
+          Share → Add to Home Screen for quick access. You can also select the
+          existing site option in the wizard.
+        </p>
+      </article>
+      <footer>
+        Your site gets automatic interface updates from this project. Interface
+        code can read and change the data available in your session. Install
+        only if you trust the publisher.
+        <a
+          href="https://github.com/ValliappanRamanathan-dev/FINMAP-Public#updates"
+          >How updates work</a
+        >
+      </footer>
+    </main>
+  </body>
+</html>
