@@ -60,10 +60,18 @@ GitHub Pages builds the interface from `main` in `/docs`. Each successful build 
 
 On iPhone, open **Files → Cloud storage** to see the interface and release ID. On desktop, open **Statements**. When using the shared interface, the last twelve characters identify the published Git commit. A device can temporarily show the previous version while caching or editing. Opening the setup wizard again does not install updates.
 
-To disable shared updates, set `SHARED_UPDATES` to `off` in your Worker settings and local wrangler.toml, then reopen your site. This uses your packaged copy. Backend, passkey code, database migrations and new installers are separate releases under owner control. Standalone installations keep their existing update method. Never run new-site setup over an existing installation.
+To disable shared updates, set `SHARED_UPDATES` to `off` in your Worker settings and local wrangler.toml, then reopen your site. This uses your packaged copy. Existing owners control backend upgrades, passkey code and database migrations. Standalone installations keep their existing update method. Never run new-site setup over an existing installation.
 
 Keep secrets, backups, statements, exports and your configured folder private. Do not put financial or personal information in public issues. See [installation help](onboarding/HELP.txt) for recovery precautions.
 
+## Automatic installer releases
+
+Each push to `main` starts the [installer workflow](https://github.com/ValliappanRamanathan-dev/FINMAP-Public/actions/workflows/installer.yml). GitHub Actions runs the tests, builds the generic wizard, checks its contents and tests a clean extraction. Only a passing build for the current branch tip can publish. The permanent download link serves the last successful release while a new one builds or if a check fails.
+
+Open **Setup help** in the file to see the version and the first twelve characters of its source commit. Each release includes a SHA-256 checksum. Download the file again to get a newer copy. Previously downloaded HTML files stay unchanged.
+
+Maintainers can rerun the workflow on `main` from Actions. The publish job uses GitHub’s temporary repository token. No Cloudflare or Plaid credentials are required. Keep the filename `FINMAP-Setup.html` and update package.json, package-lock.json and docs/_config.yml together when changing the version.
+
 ## Local development
 
-Use Node.js 24 and Python 3. Run `npm ci`, `npm test`, then `npm run build`. Run `npm run wizard` to create the generic HTML file in onboarding/dist. Build only from clean source. No Cloudflare or Plaid account is needed for these tests.
+Use Node.js 24 and Python 3. Run `npm ci`, `npm test`, then `npm run build`. Run `npm run wizard` to create the generic HTML file in onboarding/dist. Build only from clean source. Run `python3 onboarding/verify-release.py` to check the embedded installation kit. No Cloudflare or Plaid account is needed for these tests.

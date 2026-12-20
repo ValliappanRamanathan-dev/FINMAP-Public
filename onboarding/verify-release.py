@@ -2,6 +2,7 @@
 import base64
 import io
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -33,6 +34,9 @@ require(f'finmap_version: "{version}"' in (root / 'docs/_config.yml').read_text(
         'Match the interface and installer versions')
 require(b'const preset = "";' in html and b'__FINMAP_SITE__' not in html,
         'Installer must have a blank site address')
+commit = os.environ.get('GITHUB_SHA', '')
+build = version + ('-' + commit[:12] if commit else ' (local build)')
+require(f'FINMAP Setup v{build}</p>'.encode() in html, 'Missing or incorrect setup release ID')
 check_public(html)
 parts = re.findall(rb'<script id="archive"[^>]*>([^<]+)</script>', html)
 require(len(parts) == 1, 'Expected one embedded ZIP')
