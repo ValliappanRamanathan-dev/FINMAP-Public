@@ -112,6 +112,57 @@
       article p {
         margin: 0;
       }
+      .preview-link {
+        color: #fff;
+        display: inline-block;
+        margin: 12px 0 0 14px;
+      }
+      #preview {
+        scroll-margin-top: 18px;
+      }
+      .gallery {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 20px;
+      }
+      .gallery a {
+        display: block;
+        text-decoration: none;
+        font-size: 15px;
+        letter-spacing: -0.02em;
+      }
+      .gallery img {
+        display: block;
+        height: auto;
+        width: 100%;
+        border: 1px solid #ded9ee;
+        margin: 0 0 8px;
+        box-shadow: 0 4px 12px #2414490a;
+      }
+      .gallery a:hover img,
+      .gallery a:focus-visible img {
+        border-color: #7044ea;
+      }
+      .desktop {
+        grid-column: 1/-1;
+      }
+      @media (max-width: 740px) {
+        .gallery {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 12px;
+        }
+        .gallery a {
+          font-size: 14px;
+        }
+      }
+      @media (max-width: 490px) {
+        .preview-link {
+          display: block;
+          margin: 14px 0 0;
+          width: fit-content;
+        }
+      }
       footer {
         border-top: 1px solid #dcd8ed;
         margin-top: 28px;
@@ -159,8 +210,58 @@
           href="https://github.com/ValliappanRamanathan-dev/FINMAP-Public/releases/latest/download/FINMAP-Setup.html"
           >Download setup ↓</a
         >
+        <a class="preview-link" href="#preview">Preview FINMAP</a>
         <small>One HTML file for Mac and Windows</small>
       </section>
+      <article id="preview">
+        <h2>Inside FINMAP</h2>
+        <p>
+          See how FINMAP looks on iPhone and desktop with sample data. Select
+          any screenshot to enlarge it.
+        </p>
+        <div class="gallery">
+          <a class="overview" href="screenshots/overview.png"
+            ><img
+              src="screenshots/overview.png"
+              width="804"
+              height="1748"
+              alt="Monthly income, expenses, savings and a six-month cash flow chart"
+            />Overview ↗</a
+          >
+          <a class="activity" href="screenshots/activity.png"
+            ><img
+              src="screenshots/activity.png"
+              width="804"
+              height="1748"
+              alt="Searchable transactions with categories and amounts"
+            />Transactions ↗</a
+          >
+          <a class="bills" href="screenshots/bills.png"
+            ><img
+              src="screenshots/bills.png"
+              width="804"
+              height="1748"
+              alt="Monthly housing, utilities and subscription payments"
+            />Bills ↗</a
+          >
+          <a class="review" href="screenshots/review.png"
+            ><img
+              src="screenshots/review.png"
+              width="804"
+              height="1748"
+              alt="Review and categorize imported transactions before saving"
+            />Statement review ↗</a
+          >
+          <a class="desktop" href="screenshots/desktop.png"
+            ><img
+              src="screenshots/desktop.png"
+              width="1320"
+              height="906"
+              alt="FINMAP desktop overview with cash flow, spending by category and recent transactions"
+            />Desktop dashboard ↗</a
+          >
+        </div>
+      </article>
       <article>
         <h2>Setting up for the first time?</h2>
         <p>

@@ -2,7 +2,22 @@
 
 A single-owner finance app for iPhone and desktop. Track income, spending, transfers and bills in your own Cloudflare account. Review CSV and text-based PDF statements before saving. US bank sync through Plaid is optional.
 
-**[Download FINMAP Setup for Windows or Mac](https://github.com/ValliappanRamanathan-dev/FINMAP-Public/releases/latest/download/FINMAP-Setup.html)** · [Installation help](onboarding/HELP.txt)
+**[Download FINMAP Setup for Windows or Mac](https://github.com/ValliappanRamanathan-dev/FINMAP-Public/releases/latest/download/FINMAP-Setup.html)** · [Preview screenshots](#preview-finmap) · [Installation help](onboarding/HELP.txt)
+
+## Preview FINMAP
+
+Explore the iPhone and desktop layouts with sample data. Select a screenshot to see it at full size.
+
+<p align="center">
+  <a href="docs/screenshots/overview.png"><img src="docs/screenshots/overview.png" width="24%" alt="Overview — Monthly income, expenses, savings and a six-month cash flow chart"></a>
+  <a href="docs/screenshots/activity.png"><img src="docs/screenshots/activity.png" width="24%" alt="Transactions — Searchable transactions with categories and amounts"></a>
+  <a href="docs/screenshots/bills.png"><img src="docs/screenshots/bills.png" width="24%" alt="Bills — Monthly housing, utilities and subscription payments"></a>
+  <a href="docs/screenshots/review.png"><img src="docs/screenshots/review.png" width="24%" alt="Statement review — Review and categorize imported transactions before saving"></a>
+</p>
+
+[Overview](docs/screenshots/overview.png) · [Transactions](docs/screenshots/activity.png) · [Bills](docs/screenshots/bills.png) · [Statement review](docs/screenshots/review.png)
+
+[![FINMAP desktop dashboard with cash flow, spending by category and recent transactions](docs/screenshots/desktop.png)](docs/screenshots/desktop.png)
 
 ## Start here
 
