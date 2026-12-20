@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { Script, runInNewContext } from "node:vm";
 import { readFileSync } from "node:fs";
 import { compatible, interfaceResponse } from "./interface.js";
 const asset = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
@@ -87,4 +88,24 @@ test("Owner can disable shared code", async () => {
     },
   );
   assert.equal(attempted, false);
+});
+
+test("The release loads as classic scripts and Files identifies the running interface", () => {
+  new Script([ui.ledger, ui.appCode, ui.banks].join("\n"));
+  const code = ui.appCode.slice(
+    ui.appCode.indexOf("function updateSource()"),
+    ui.appCode.indexOf("function statements()"),
+  );
+  function show(isCloud, bundled) {
+    return runInNewContext(code + "\nupdateSource()", {
+      isCloud,
+      $: (selector) => bundled && selector === 'script[src^="app.js"]',
+      esc: String,
+      document: { documentElement: { dataset: { release: ui.release } } },
+    });
+  }
+  assert.equal(show(false, true), "");
+  assert.match(show(true, false), /Shared interface/);
+  assert.ok(show(true, false).includes(ui.release));
+  assert.match(show(true, true), /Bundled interface/);
 });

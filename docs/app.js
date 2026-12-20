@@ -248,6 +248,14 @@ function refreshList() {
   $("#list").innerHTML = listing(at(month));
   lucide.createIcons();
 }
+function updateSource() {
+  if (!isCloud) return "";
+  // The shared release is embedded by the Worker. A local copy loads app.js.
+  const bundled = $('script[src^="app.js"]');
+  const source = bundled ? "Bundled interface" : "Shared interface";
+  const release = esc(document.documentElement.dataset.release);
+  return `<p id="update-source"><small>${source} · FINMAP v${release}</small></p>`;
+}
 function statements() {
   const accounts = [...new Set(at(month).map((r) => r.account))];
   return `<article><h2>Monthly activity</h2><p>Totals include manual entries. Original files stay on your device.</p>${
@@ -257,7 +265,7 @@ function statements() {
         return `<div class="line source"><b>${esc(a)}</b><small>${rows.length} transactions</small><b>${usd(rows.reduce((n, r) => n + r.cents, 0))}</b></div>`;
       })
       .join("") || "No statements yet."
-  }</article><article><h2>${isCloud ? "Cloud storage" : "Local storage"}</h2><p>${isCloud ? "Saved entries sync to your private ledger. Your original statements stay on this device. Protect your exported CSV, which contains unencrypted data." : "Manual entries and imports live in this browser profile. Clearing site data removes them. Synced transactions also live on this Mac. Save a copy before switching devices."}</p><button class="primary" onclick="download()">Export all transactions</button>${isCloud ? `<p><small>FINMAP v${esc(document.documentElement.dataset.release)} · Updates automatically</small></p>` : ""}</article>`;
+  }</article><article><h2>${isCloud ? "Cloud storage" : "Local storage"}</h2><p>${isCloud ? "Saved entries sync to your private ledger. Your original statements stay on this device. Protect your exported CSV, which contains unencrypted data." : "Manual entries and imports live in this browser profile. Clearing site data removes them. Synced transactions also live on this Mac. Save a copy before switching devices."}</p><button class="primary" onclick="download()">Export all transactions</button>${updateSource()}</article>`;
 }
 function download() {
   const a = document.createElement("a");

@@ -29,6 +29,8 @@ Review imported amounts and avoid overlapping imports. Cloudflare and Plaid have
 
 GitHub Pages builds the interface from `main` in `/docs`. Each successful build gets a release ID from the commit. Your Worker checks the bundle format and uses its packaged interface if the feed is unavailable. FINMAP checks on resume and every five minutes while open. Refresh waits for an idle app. Allow time for publishing and caching.
 
+On iPhone, open **Files → Cloud storage** to see the interface and release ID. On desktop, open **Statements**. When using the shared interface, the last twelve characters identify the published Git commit. A device can temporarily show the previous version while caching or editing. Opening the setup wizard again does not install updates.
+
 To disable shared updates, set `SHARED_UPDATES` to `off` in your Worker settings and local wrangler.toml, then reopen your site. This uses your packaged copy. Backend, passkey code, database migrations and new installers are separate releases under owner control. Standalone installations keep their existing update method. Never run new-site setup over an existing installation.
 
 Keep secrets, backups, statements, exports and your configured folder private. Do not put financial or personal information in public issues. See [installation help](onboarding/HELP.txt) for recovery precautions.
