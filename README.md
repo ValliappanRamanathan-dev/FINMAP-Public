@@ -1,4 +1,4 @@
-# FINMAP
+# FINMAP Built using CODEX
 
 A single-owner finance app for iPhone and desktop. Track income, spending, transfers and bills in your own Cloudflare account. Review CSV and text-based PDF statements before saving. US bank sync through Plaid is optional.
 
