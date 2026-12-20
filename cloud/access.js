@@ -52,7 +52,11 @@ async function load() {
   const payload = await api("load");
   rev = payload.rev;
   loadCategories(payload.value.custom);
-  own = payload.value.rows;
+  own = payload.value.rows.map((r) =>
+    cardPayment(r) && ["Other", "Income", "Bills"].includes(r.cat)
+      ? { ...r, cat: "Transfers" }
+      : r,
+  );
   edits = payload.value.overrides;
   demo = false;
   testing = false;

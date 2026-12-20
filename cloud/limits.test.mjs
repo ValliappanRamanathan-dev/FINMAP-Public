@@ -71,3 +71,35 @@ test("Catalogue covers statement suggestions, custom financial types and bank ov
     150,
   );
 });
+
+test("Card repayments on both sides are transfers even with two negative amounts. Equal purchases still count.", () => {
+  const ledger = readFileSync(
+    new URL("../docs/ledger.js", import.meta.url),
+    "utf8",
+  );
+  const catalogue = readFileSync(
+    new URL("../categories.js", import.meta.url),
+    "utf8",
+  );
+  const result = runInNewContext(
+    catalogue +
+      "\n" +
+      ledger +
+      "\n" +
+      script +
+      `
+ const entries=["American Express ACH PMT","AUTOPAY PAYMENT - THANK YOU","Online payment to Chase credit card","CAPITAL ONE MOBILE PMT","AMEX EPAYMENT","CREDIT CARD PAYMENT","Payment Thank You","Cardmember Serv"];
+ const rows=entries.flatMap(name=>[-23600,23600].map(cents=>({name,cents,cat:classify(name,cents)})));
+ rows.push({cents:-23600,cat:categoryFor({name:"Retailer",detail:"LOAN_PAYMENTS_CREDIT_CARD_PAYMENT",cents:-23600})});
+ rows.push({cents:-23600,cat:categoryFor({name:"Amex",description:"AMEX ACH PMT",cents:-23600})});
+ rows.push({cents:-23600,cat:categoryFor({name:"Grocery store",cents:-23600})});
+ rows.push({cents:-23600,cat:categoryFor({name:"Debit card payment • restaurant",cents:-23600})});
+ JSON.stringify(totals(rows))`,
+    { isCloud: true },
+  );
+  assert.deepEqual(JSON.parse(result), {
+    income: 0,
+    expenses: 47200,
+    savings: -47200,
+  });
+});

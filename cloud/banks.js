@@ -92,7 +92,16 @@ export function snapshot(env, items, linking = false) {
     ready: ready(env),
     env: "production",
     linking,
-    items: items.map(({ value: b }) => ({
+    items: items.map(({ value: b, rev }) => ({
+      rev,
+      accounts: publicAccounts(b),
+      history: b.history,
+      bankUpdated: b.bankUpdated,
+      balanceError: b.balanceError,
+      statusError: b.statusError,
+      billError: b.billError,
+      pendingIncomplete: b.pendingIncomplete,
+      pending: Object.values(b.pending || {}),
       id: b.id,
       name: b.name,
       synced: b.synced,
@@ -107,41 +116,189 @@ export function snapshot(env, items, linking = false) {
     ),
   };
 }
-export function applyPage(bank, page) {
-  for (const a of page.accounts || [])
-    bank.accounts[a.account_id] = {
+const centsOf = (value) =>
+  typeof value === "number" && Number.isSafeInteger(Math.round(value * 100))
+    ? Math.round(value * 100)
+    : null;
+function remember(bank, accounts) {
+  for (const a of accounts || []) {
+    if (!["credit", "depository"].includes(a.type)) continue;
+    const old = bank.accounts[a.account_id] || {};
+    const account = (bank.accounts[a.account_id] = {
+      ...old,
+      ref: old.ref || crypto.randomUUID(),
       type: a.type,
       label: a.name + (a.mask ? " • " + a.mask : ""),
-    };
-  for (const tx of [...page.added, ...page.modified]) {
-    const account = bank.accounts[tx.account_id],
-      id = tx.transaction_id;
-    if (
-      tx.pending ||
-      tx.iso_currency_code !== "USD" ||
-      !["depository", "credit"].includes(account?.type)
-    ) {
-      delete bank.rows[id];
-      continue;
+    });
+    if (a.balances) {
+      account.usd = a.balances.iso_currency_code === "USD";
+      account.current = account.usd ? centsOf(a.balances.current) : null;
+      account.available = account.usd ? centsOf(a.balances.available) : null;
+      account.checked = Math.floor(Date.now() / 1000);
     }
-    bank.rows[id] = {
+  }
+}
+function publicAccounts(b) {
+  return Object.values(b.accounts || {})
+    .filter((a) => a.ref && !a.inactive && a.usd !== false)
+    .map(({ ref, label, type, current, available, checked, bill, manual }) => ({
+      ref,
+      label,
+      type,
+      current,
+      available,
+      checked,
+      bill,
+      manual,
+    }));
+}
+export function applyPage(bank, page) {
+  remember(bank, page.accounts);
+  bank.pending ||= {};
+  for (const tx of [...page.added, ...page.modified]) {
+    const a = bank.accounts[tx.account_id],
+      id = tx.transaction_id;
+    delete bank.rows[id];
+    delete bank.pending[id];
+    if (tx.pending_transaction_id)
+      delete bank.pending[tx.pending_transaction_id];
+    if (
+      tx.iso_currency_code !== "USD" ||
+      !["credit", "depository"].includes(a?.type)
+    )
+      continue;
+    const row = {
       name: tx.merchant_name || tx.name || "Transaction",
       date: tx.date,
-      account: account.label,
+      account: a.label,
+      ref: a.ref,
       cents: -Math.round(tx.amount * 100),
       primary: tx.personal_finance_category?.primary,
       detail: tx.personal_finance_category?.detailed,
     };
+    if (tx.name && tx.name !== row.name) row.description = tx.name;
+    (tx.pending ? bank.pending : bank.rows)[id] = row;
   }
-  for (const tx of page.removed) delete bank.rows[tx.transaction_id];
+  for (const { transaction_id: id } of page.removed) {
+    delete bank.rows[id];
+    delete bank.pending[id];
+  }
   bank.cursor = page.next_cursor;
+  if (page.transactions_update_status)
+    bank.history = page.transactions_update_status;
 }
-export async function sync(env) {
+async function details(env, b) {
+  const params = { access_token: b.token };
+  try {
+    const { accounts } = await call(env, "accounts/get", params);
+    remember(b, accounts);
+    const active = new Set(accounts.map((a) => a.account_id));
+    for (const [id, a] of Object.entries(b.accounts))
+      a.inactive = !active.has(id);
+    b.balanceError = false;
+  } catch {
+    b.balanceError = true;
+  }
+  try {
+    const { status, item } = await call(env, "item/get", params);
+    b.bankUpdated = status?.transactions?.last_successful_update || null;
+    b.statusError = false;
+    // Never activate a subscription. Only read a product already active on this Item.
+    if (
+      Array.isArray(item?.billed_products) &&
+      item.billed_products.includes("liabilities")
+    ) {
+      try {
+        const { liabilities } = await call(env, "liabilities/get", params);
+        for (const a of Object.values(b.accounts)) delete a.bill;
+        for (const card of liabilities?.credit || []) {
+          const a = b.accounts[card.account_id];
+          if (a?.type !== "credit" || !a.usd) continue;
+          const previous = a.lastClose;
+          const end = card.last_statement_issue_date;
+          if (end && previous && previous < end) {
+            const days = (Date.parse(end) - Date.parse(previous)) / 86400000;
+            a.periodStart =
+              days >= 20 && days <= 40
+                ? new Date(Date.parse(previous) + 86400000)
+                    .toISOString()
+                    .slice(0, 10)
+                : null;
+          }
+          if (end) a.lastClose = end;
+          a.bill = {
+            end,
+            start: a.periodStart || null,
+            due: card.next_payment_due_date,
+            statement: centsOf(card.last_statement_balance),
+            minimum: centsOf(card.minimum_payment_amount),
+          };
+        }
+        b.billError = false;
+      } catch {
+        b.billError = true;
+      }
+    } else {
+      for (const a of Object.values(b.accounts)) delete a.bill;
+      b.billError = false;
+    }
+  } catch {
+    b.statusError = true;
+  }
+}
+function validDate(x) {
+  return (
+    typeof x === "string" &&
+    /^\d{4}-\d\d-\d\d$/.test(x) &&
+    Number.isFinite(Date.parse(x)) &&
+    new Date(x).toISOString().slice(0, 10) === x
+  );
+}
+async function saveBill(env, body) {
+  const key = "bank:" + body.id;
+  const { value: b, rev } = await read(env, key);
+  check(
+    b && b.id === body.id && body.rev === rev,
+    "Reload to get the latest account details.",
+    409,
+  );
+  const a = Object.values(b.accounts).find(
+    (x) => x.ref === body.ref && x.ref && !x.inactive && x.type === "credit",
+  );
+  check(a, "Card not found.", 404);
+  if (body.bill === null) delete a.manual;
+  else {
+    const { start, end, due, statement, minimum, remaining } = body.bill || {};
+    check(
+      validDate(start) &&
+        validDate(end) &&
+        start <= end &&
+        Date.parse(end) - Date.parse(start) <= 62 * 86400000 &&
+        (due === null || (validDate(due) && due >= end)) &&
+        [statement, minimum, remaining].every(
+          (n) => n === null || (Number.isSafeInteger(n) && n >= 0 && n < 1e12),
+        ),
+      "Check the statement dates and amounts.",
+      400,
+    );
+    a.manual = { start, end, due, statement, minimum, remaining };
+  }
+  await write(env, key, rev, b);
+}
+export async function sync(env, initialOnly = false) {
   for (const { key, value, rev } of await bankList(env)) {
+    if (
+      initialOnly &&
+      (value.history === "HISTORICAL_UPDATE_COMPLETE" ||
+        Date.now() / 1000 - value.synced < 15)
+    )
+      continue;
     let next;
     for (let attempt = 0; attempt < 3; attempt++) {
       next = structuredClone(value);
       try {
+        for (const a of Object.values(next.accounts))
+          a.ref ||= crypto.randomUUID();
         let page;
         do {
           page = await call(env, "transactions/sync", {
@@ -151,6 +308,44 @@ export async function sync(env) {
           });
           applyPage(next, page);
         } while (page.has_more);
+        // Pre-2.2 builds discarded pending records. Recover only those and stable
+        // account references without resetting the installed cursor or replacing history.
+        if (value.cursor && (!value.pending || value.pendingIncomplete)) {
+          try {
+            const copy = {
+              accounts: structuredClone(next.accounts),
+              rows: {},
+              pending: {},
+            };
+            do {
+              page = await call(env, "transactions/sync", {
+                access_token: value.token,
+                cursor: copy.cursor || "",
+                count: 500,
+              });
+              applyPage(copy, page);
+            } while (page.has_more);
+            for (const [id, row] of Object.entries(copy.rows))
+              if (next.rows[id]) {
+                next.rows[id].ref = row.ref;
+                if (row.description)
+                  next.rows[id].description = row.description;
+              }
+            next.pending = copy.pending;
+            next.accounts = copy.accounts;
+            next.pendingIncomplete = false;
+          } catch {
+            next.pendingIncomplete = true;
+          }
+        }
+        await details(env, next);
+        for (const row of Object.values(next.rows)) {
+          if (row.ref) continue;
+          const matches = Object.values(next.accounts).filter(
+            (a) => a.label === row.account,
+          );
+          if (matches.length === 1) row.ref = matches[0].ref;
+        }
         next.error = null;
         next.synced = Math.floor(Date.now() / 1000);
         break;
@@ -248,8 +443,10 @@ export async function banking(env, path, body) {
     await env.DB.prepare("DELETE FROM records WHERE id=?")
       .bind("bank:" + b.id)
       .run();
-  } else if (path === "sync") {
-    await sync(env);
+  } else if (path === "bill") {
+    await saveBill(env, body);
+  } else if (path === "sync" || path === "initial-sync") {
+    await sync(env, path === "initial-sync");
   } else check(path === "snapshot", "Unknown request", 404);
   return snapshot(env, await bankList(env), pending && path !== "finish");
 }

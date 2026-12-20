@@ -1009,3 +1009,74 @@ html:not(.locked) #entry,
  .cat-icons {gap:4px}
  .cat-icons button {padding:4px}
 }
+
+/* Accounts */
+.account-link,.balance-face span,.balance-overview span,.account-link span,.period-switch,.due-row,.sync-source{display:flex;align-items:center;gap:8px}
+.account-link{width:100%;padding:14px 17px;background:#ece7ff;color:#4a2eab;font-weight:800;border-radius:16px}
+.account-link span{margin-left:auto;font-size:12px}
+.balance-overview,.account-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.balance-overview>div{padding:20px;border-radius:20px;background:linear-gradient(120deg,#ffe3d7,#ffc0ae);color:#78342e}
+.balance-overview>div+div{background:linear-gradient(120deg,#ccfaec,#98eadc);color:#07564e}
+.balance-overview strong,.balance-face>strong{display:block;font-size:clamp(20px,2.7vw,32px);letter-spacing:-.9px;overflow-wrap:anywhere;margin-top:8px}
+.balance-note,.balance-lines small,.due-panel small,.sync-source small,.sync-summary>small,#bill-form small{color:#64617d;line-height:1.5;display:block;font-size:12px}
+.balance-note{margin:-10px 4px 0}
+.due-panel>.line span,.sync-source span{background:#f0ecff;color:#613bc8;padding:5px 9px;font-size:12px;border-radius:12px}
+.due-row{margin:10px 0;padding:12px 0;border-top:1px solid #e7e4f1;overflow-wrap:anywhere}
+.due-row>div:first-child{flex:1}
+.due-row>div+div{text-align:right}
+.due-row button{flex:none;gap:3px}
+.period-switch{background:#eae7f7;max-width:460px;border-radius:15px;padding:4px;width:100%;margin:auto}
+.period-switch button{flex:1;justify-content:center;font-size:13px;min-height:38px}
+.period-switch [aria-pressed=true]{background:white;color:#5a31ce;box-shadow:0 2px 4px #28205b10}
+.month-change{justify-content:center;margin:-12px 0;gap:18px}
+.account-grid{align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr))}
+.account-card{padding:8px;overflow-wrap:anywhere}
+.balance-face{border-radius:16px;padding:18px;color:white;background:radial-gradient(circle at 105% 130%,#4772e6 0 28%,transparent 28.5%),linear-gradient(120deg,#30216a,#7452eb)}
+.cash .balance-face{background:radial-gradient(circle at 105% 130%,#14a793 0 28%,transparent 28.5%),linear-gradient(120deg,#0a4355,#167e83)}
+.balance-face .line{font-size:12px}
+.balance-face small{color:#fff;font-size:12px}
+.balance-face h2{margin:20px 0 0;font-size:16px;color:white}
+.balance-face>strong{font-size:28px;margin:2px 0}
+.balance-lines{padding:10px}
+.balance-lines .line{font-size:13px;padding:6px 0}
+.balance-lines details{border-top:1px solid #ebe9f4;margin-top:10px}
+.balance-lines summary{cursor:pointer;color:#6039c9;padding:12px 0 3px;font-size:13px}
+.sync-source{flex-wrap:wrap;padding:15px 0;border-top:1px solid #ebe9f4;margin-top:12px}
+.sync-source span{margin-left:auto}
+.sync-source small{width:100%}
+.sync-summary p{margin:8px 0;font-size:12px}
+dialog:has(#bill-form){width:min(500px,96vw)}
+#bill-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#bill-form input{display:block;width:100%;height:44px;margin-top:5px}
+#bill-form label{font-size:12px;min-width:0}
+#bill-form small,#bill-form .line,#bill-error{grid-column:1/-1}
+#bill-error{color:#b13647}
+@media(max-width:760px){
+ nav:has([data-click="page:Accounts"]) button{font-size:clamp(8px,2.42vw,10px);padding-inline:0}
+ nav button[data-click="page:Accounts"]{flex:1.28}
+ .balance-overview{gap:8px}
+ .balance-overview>div{padding:14px 12px}
+ .balance-overview span,.account-link{font-size:12px}
+ .balance-overview svg{width:16px;height:16px}
+ .balance-overview strong{font-size:clamp(17px,5.1vw,22px)}
+ .due-row{display:grid;grid-template-columns:1fr auto;gap:3px 8px}
+ .due-row button{padding:6px 0}
+ .due-row small{font-size:11px}
+ .account-card{padding:7px}
+ .account-link{padding:12px}
+ header:has([data-click="bank:sync"]) h1{font-size:clamp(16px,5vw,22px)}
+ header [data-click="bank:sync"]{font-size:12px;padding-inline:0;gap:4px}
+}
+header:has([data-click="bank:sync"]) h1{width:auto}
+.balance-lines strong,.sync-summary strong,.due-row strong{font-size:15px;margin:0;letter-spacing:-.2px}
+.balance-overview strong{margin:8px 0 0}
+.balance-lines strong{font-size:14px}
+.balance-face>strong{margin:2px 0}
+.due-row>div+div strong{font-size:18px}
+@media(max-width:760px){
+ .due-row>div:first-child strong{font-size:14px}
+ .balance-overview span{font-size:11px;gap:5px}
+ .balance-overview>div{padding:14px 10px}
+ .balance-face h2{margin-top:14px}
+}
+.sync-warning{padding:10px 14px;background:#fff2d3;color:#835421;border-radius:14px;font-size:13px}

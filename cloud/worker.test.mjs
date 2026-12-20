@@ -365,3 +365,208 @@ test("Custom categories persist with rows and bank overrides and reject invalid 
   );
   assert.deepEqual((await read(e, "ledger")).value, body);
 });
+
+test("Accounts sync uses cached balances, tracks pending to posted, and never starts a new product", async (t) => {
+  const e = await env(),
+    id = "test",
+    cookieToken = random(),
+    cookie = "__Host-finmap=" + cookieToken;
+  e.PLAID_CLIENT_ID = random();
+  e.PLAID_SECRET = random();
+  await e.DB.prepare("INSERT INTO sessions VALUES(?,?,?)")
+    .bind(await hash(cookieToken), random(), Date.now() + 60000)
+    .run();
+  await write(e, "bank:" + id, 0, {
+    name: "Example",
+    token: "private-token",
+    id,
+    accounts: {},
+    rows: {},
+  });
+  const before = globalThis.fetch;
+  t.after(() => (globalThis.fetch = before));
+  let pass = 0,
+    active = false;
+  const paths = [];
+  const account = {
+    name: "Gold",
+    type: "credit",
+    account_id: "private-id",
+    balances: { current: 2600, iso_currency_code: "USD" },
+  };
+  const tx = {
+    transaction_id: "t",
+    account_id: account.account_id,
+    name: "Shop",
+    amount: 236,
+    iso_currency_code: "USD",
+    date: "2026-04-03",
+    pending: true,
+  };
+  globalThis.fetch = async (url, opts) => {
+    const path = new URL(url).pathname;
+    paths.push(path);
+    const out = Response.json.bind(Response);
+    if (path === "/transactions/sync") {
+      const posted = pass++ > 0;
+      return out({
+        accounts: [account],
+        added: [
+          posted
+            ? {
+                ...tx,
+                transaction_id: "posted",
+                pending_transaction_id: "t",
+                pending: false,
+              }
+            : tx,
+        ],
+        removed: [],
+        modified: [],
+        next_cursor: "c" + pass,
+        transactions_update_status: posted
+          ? "HISTORICAL_UPDATE_COMPLETE"
+          : "INITIAL_UPDATE_COMPLETE",
+      });
+    }
+    if (path === "/accounts/get") return out({ accounts: [account] });
+    if (path === "/item/get")
+      return out({
+        item: {
+          available_products: ["liabilities"],
+          billed_products: active
+            ? ["transactions", "liabilities"]
+            : ["transactions"],
+        },
+        status: {
+          transactions: { last_successful_update: "2026-04-03T22:00:00Z" },
+        },
+      });
+    if (path === "/liabilities/get")
+      return out({
+        liabilities: {
+          credit: [
+            {
+              account_id: account.account_id,
+              minimum_payment_amount: 50,
+              next_payment_due_date: "2026-05-01",
+              last_statement_issue_date: "2026-04-05",
+              last_statement_balance: 2000,
+            },
+          ],
+        },
+      });
+    throw Error("No extra calls");
+  };
+  const send = async (action, data = {}) =>
+    post(e, action, { env: "production", ...data }, cookie);
+  const initial = await (await send("initial-sync")).json();
+  assert.equal(initial.rows.length, 0);
+  const b = initial.items[0],
+    a = b.accounts[0];
+  assert.equal(b.pending.length, 1);
+  assert.equal(b.history, "INITIAL_UPDATE_COMPLETE");
+  assert.equal(a.current, 260000);
+  assert.equal(b.bankUpdated, "2026-04-03T22:00:00Z");
+  assert.deepEqual(paths, ["/transactions/sync", "/accounts/get", "/item/get"]);
+  assert.doesNotMatch(JSON.stringify(initial), /private-token|private-id/);
+  const form = {
+    id,
+    ref: a.ref,
+    rev: b.rev,
+    bill: {
+      start: "2026-03-01",
+      end: "2026-03-30",
+      due: "2026-04-20",
+      statement: 40000,
+      minimum: null,
+      remaining: 10000,
+    },
+  };
+  assert.equal((await post(e, "bill", form)).status, 401);
+  assert.equal(
+    (await send("bill", { ...form, bill: { ...form.bill, start: "bad" } }))
+      .status,
+    400,
+  );
+  assert.equal((await send("bill", form)).status, 200);
+  assert.equal((await send("bill", form)).status, 409);
+  const posted = await (await send("sync")).json();
+  assert.equal(posted.items[0].pending.length, 0);
+  assert.equal(posted.rows[0].ref, a.ref);
+  assert.equal(posted.items[0].accounts[0].manual.remaining, 10000);
+  assert.equal(posted.items[0].history, "HISTORICAL_UPDATE_COMPLETE");
+  assert.equal(paths.length, 6);
+  await send("initial-sync");
+  assert.equal(paths.length, 6);
+  active = true;
+  const existing = await (await send("sync")).json();
+  assert.equal(existing.items[0].accounts[0].bill.statement, 200000);
+  assert.equal(existing.items[0].accounts[0].bill.minimum, 5000);
+  assert.equal(paths.filter((path) => path === "/liabilities/get").length, 1);
+  assert.equal((await read(e, "ledger")).rev, 0);
+});
+
+test("Legacy sync retains a saved transaction and original cursor while recovering pending activity", async (t) => {
+  const e = await env();
+  e.PLAID_CLIENT_ID = random();
+  e.PLAID_SECRET = random();
+  const token = random(),
+    cookie = "__Host-finmap=" + token;
+  await e.DB.prepare("INSERT INTO sessions VALUES(?,?,?)")
+    .bind(await hash(token), random(), Date.now() + 60000)
+    .run();
+  const row = {
+    name: "Groceries",
+    account: "Card",
+    date: "2026-01-05",
+    cents: -3900,
+  };
+  await write(e, "bank:example", 0, {
+    id: "example",
+    name: "Test",
+    token: random(),
+    accounts: { a: { label: "Card", type: "credit" } },
+    rows: { existing: row },
+    cursor: "previous",
+  });
+  const initial = globalThis.fetch;
+  t.after(() => (globalThis.fetch = initial));
+  const cursors = [];
+  globalThis.fetch = async (url, opts) => {
+    const page = JSON.parse(opts.body);
+    if (url.endsWith("/transactions/sync")) {
+      cursors.push(page.cursor);
+      return Response.json({
+        next_cursor: page.cursor ? "continuation" : "backfill",
+        accounts: [],
+        added: page.cursor
+          ? []
+          : [
+              {
+                account_id: "a",
+                transaction_id: "hold",
+                pending: true,
+                amount: 17,
+                iso_currency_code: "USD",
+                date: "2026-01-06",
+                name: "Hotel",
+              },
+            ],
+        modified: [],
+        removed: [],
+        transactions_update_status: "HISTORICAL_UPDATE_COMPLETE",
+      });
+    }
+    return Response.json({ error_code: "UNAVAILABLE" }, { status: 503 });
+  };
+  const result = await (
+    await post(e, "sync", { env: "production" }, cookie)
+  ).json();
+  assert.deepEqual(cursors, ["previous", ""]);
+  assert.equal(result.items[0].pending.length, 1);
+  assert.equal(result.rows[0].ref, result.items[0].accounts[0].ref);
+  assert.equal(result.items[0].balanceError, true);
+  assert.equal(result.rows[0].pid, "example:existing");
+  assert.equal((await read(e, "bank:example")).value.cursor, "continuation");
+});

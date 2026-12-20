@@ -13,7 +13,48 @@ function categoryType(name) {
   if (["Bills", "Housing", "Subscriptions"].includes(name)) return "Bill";
   return categories[name]?.[3] || "Expense";
 }
+// The sign of a repayment varies by export and by side of the transfer.
+function cardPayment(r) {
+  if (r.detail === "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT") return true;
+  return [r.name, r.description].some((raw) => {
+    const text = String(raw || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+    if (
+      /\b(debit card|card purchase|merchant purchase|mortgage|auto loan|student loan)\b/.test(
+        text,
+      )
+    )
+      return false;
+    if (
+      r.card &&
+      /^(?:auto ?pay|automatic payment|payment|payment received|mobile payment|online payment)$/.test(
+        text,
+      )
+    )
+      return true;
+    if (
+      /\b(capital one|capitalone|discover|citicards?|citi cards?|barclaycard|bankcard|synchrony|apple card) (mobile |online |ach |credit card )?(pmt|pymt|epay|payment|autopay)\b/.test(
+        text,
+      )
+    )
+      return true;
+    return (
+      /\b(credit card|cc|cardmember|card member|chase credit crd|amex|american express|applecard|discover card|citi card|capital one card|visa card|mastercard)\b.*\b(payments?|pymt|pmt|epay|epayment|autopay|auto pay|ach pmt)\b/.test(
+        text,
+      ) ||
+      /\b(payment|pmt|pymt|autopay|auto pay) (to |for )?(chase|amex|american express|discover|citi|capital one|credit card|card|visa|mastercard|apple card)\b/.test(
+        text,
+      ) ||
+      /\b(autopay|automatic|online|mobile|card) (payment|pmt|pymt) (received|thank you|thankyou)\b|\bpayment (thank you|thankyou)\b|\bchase credit crd\b|\bcardmember serv\b|\bamex epayment\b/.test(
+        text,
+      )
+    );
+  });
+}
 function classify(name, cents) {
+  if (cardPayment({ name })) return "Transfers";
   for (const [key, [pattern]] of Object.entries(categories)) {
     if (
       pattern &&

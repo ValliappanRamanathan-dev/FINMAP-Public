@@ -7,7 +7,7 @@ globalThis.FinmapCatalog = (() => {
       "#18ae88",
     ],
     Transfers: [
-      "transfer|xfer|autopay payment|payment thank|payment received|payment to .*card|card payment|card pmt|card pymt|cc payment|epayment|autopay thank|cardmember|online payment|payment - thank|amex epayment|chase credit crd",
+      "transfer|xfer|autopay payment|payment thank|payment received|payment to .*card|credit card payment|card pmt|card pymt|cc payment|epayment|autopay thank|cardmember serv|online payment thank|payment - thank|amex epayment|chase credit crd",
       "repeat-2",
       "#6993ed",
     ],

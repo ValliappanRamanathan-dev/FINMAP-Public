@@ -35,6 +35,17 @@ Explore the iPhone and desktop layouts with sample data. Select a screenshot to 
 
 Review imported amounts and avoid overlapping imports. Cloudflare and Plaid have separate limits and terms. This project does not enroll you in a paid plan.
 
+### Accounts & Balances
+
+[Preview the dashboard with sample data](docs/screenshots/accounts.png)
+
+Open **Accounts → Sync now**. No reconnection is necessary. The dashboard shows linked USD accounts. Current outstanding is the cached balance on a card. Posted spending covers a month or your selected statement period. Pending items are separate. A dash means the bank has not provided that value.
+
+- **Bills to pay** also appears in Bills. If your card has no statement information, select **Set bill**. Enter the exact statement dates, balance, due date and amount still to pay. Update that amount yourself after payments. Zero means paid. Saving a statement replaces the last manual cycle. It does not initiate a payment or create an expense. Verify payment details with the issuer.
+- **Card billing cycle** uses dates you enter or consecutive bank statement closing dates when available. A partial import can omit earlier charges. Posted activity includes payments for reference. Spending excludes transfers. Internal moves and identifiable card payments go to **Moves** (Transfers on desktop), even if both entries have negative amounts. Check ambiguous descriptions and change the category to Transfers on both sides if necessary.
+- **Sync status** shows when Plaid last refreshed transactions and when FINMAP retrieved them. During initial import FINMAP checks again while open, backing off to five minutes. Scheduled sync continues every six hours. History complete means Plaid finished the requested pull, usually up to 90 days for a new link. It does not guarantee every transaction is available. Pending items depend on the institution.
+- FINMAP uses [cached balances](https://plaid.com/docs/api/accounts/), existing Transactions access and Item status. It does not force paid refreshes or add products. It requests [Liabilities](https://plaid.com/docs/liabilities/) details only for existing subscriptions. Other connections use manual bills. [Review Plaid billing](https://plaid.com/docs/account/billing/) before switching plans.
+
 ### Choose your categories
 
 [Preview the category editor on iPhone](docs/screenshots/categories.png)
@@ -44,7 +55,7 @@ In **Home → Spending by category** or **Activity** (Transactions on desktop), 
 - Bills appear in spending and the Bills view. Income adds to earnings. Keep using Transfers for internal moves and credit card payments.
 - Each installation includes 24 categories. You can add up to 100 of your own. Choose from 54 icons and 10 colors. Your choices are saved with your encrypted ledger on your own Cloudflare site. A CSV export contains names only.
 - Select one of your categories to edit it. Once assigned, its name and type are locked to preserve your reports. You can change its icon and color. Reassign its transactions before deleting it.
-- New automatic suggestions may change the display of bank transactions without manual overrides. Existing overrides and saved statement categories stay as entered.
+- New automatic suggestions may change the display of bank transactions without manual overrides. Manual bank overrides take priority. Recognized card payments in old generic statement categories can move to Transfers.
 
 ### Two QR codes
 

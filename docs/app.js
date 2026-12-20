@@ -79,6 +79,7 @@ const data = () =>
   at = (m) => data().filter((r) => r.date.startsWith(m));
 const pages = {
   Overview: "layout-dashboard",
+  ...(isCloud ? { Accounts: "wallet" } : {}),
   Transactions: "arrow-left-right",
   Bills: "receipt-text",
   Transfers: "repeat-2",
@@ -106,6 +107,7 @@ function switchMode() {
 }
 const mobileNames = {
   Overview: "Home",
+  Accounts: "Accounts",
   Transactions: "Activity",
   Bills: "Bills",
   Transfers: "Moves",
@@ -132,20 +134,27 @@ function render() {
     testing || demo ? "Open my workspace →" : "View sample data";
   $("header").innerHTML =
     `<h1>${view}</h1><div class="picker"><button aria-label="Previous month" data-click="shift:-1">${icon("chevron-left")}</button><label>${label(month)}<input type="month" value="${month}" data-change="month"></label><button aria-label="Next month" data-click="shift:1">${icon("chevron-right")}</button></div><button class="primary" data-click="upload">${icon("upload")}Upload statements</button>`;
+  if (view === "Accounts")
+    $("header").innerHTML =
+      `<h1>Accounts &amp; Balances</h1><button class="link" data-click="bank:sync" ${busy || !bank?.items?.length ? "disabled" : ""}>${icon("refresh-cw")}${busy ? "Syncing…" : "Sync now"}</button>`;
   const rows = at(month),
     t = totals(rows);
   $("#content").innerHTML =
-    view === "Connections"
-      ? connections()
-      : view === "Overview"
-        ? (!demo && !testing && !data().length
-            ? `<article class="welcome"><h2>Start your ledger</h2><p>Connect a bank, upload statements or add transactions by hand.</p>${isCloud ? `<button class="primary" data-click="page:Connections">${icon("landmark")} Bank connections</button>` : ""}<div class="line"><button class="link" data-click="edit:-1">${icon("plus")} Add transaction</button><button class="link" data-click="switchMode">Explore sample data</button></div></article>`
-            : "") +
-          cards(t) +
-          `<div class="charts">${flow()}${breakdown(rows)}</div><article><div class="line"><h2>Recent transactions</h2><button class="link" data-click="page:Transactions">View all ${icon("arrow-up-right")}</button></div>${table(rows, 5)}</article>`
-        : view === "Statements"
-          ? statements()
-          : transactions(rows);
+    view === "Accounts"
+      ? accountsDashboard()
+      : view === "Connections"
+        ? connections()
+        : view === "Overview"
+          ? (!demo && !testing && !data().length
+              ? `<article class="welcome"><h2>Start your ledger</h2><p>Connect a bank, upload statements or add transactions by hand.</p>${isCloud ? `<button class="primary" data-click="page:Connections">${icon("landmark")} Bank connections</button>` : ""}<div class="line"><button class="link" data-click="edit:-1">${icon("plus")} Add transaction</button><button class="link" data-click="switchMode">Explore sample data</button></div></article>`
+              : "") +
+            cards(t) +
+            (isCloud && !demo && bank?.items?.length ? accountsLink() : "") +
+            `<div class="charts">${flow()}${breakdown(rows)}</div><article><div class="line"><h2>Recent transactions</h2><button class="link" data-click="page:Transactions">View all ${icon("arrow-up-right")}</button></div>${table(rows, 5)}</article>`
+          : view === "Statements"
+            ? statements()
+            : (isCloud && !demo && view === "Bills" ? billsPanel() : "") +
+              transactions(rows);
   lucide.createIcons();
 }
 function cards(t) {
@@ -256,8 +265,8 @@ function transactions(rows) {
 function listing(rows) {
   const items = selected(rows);
   return (
-    `<p>${items.length} transactions · Net ${usd(
-      items.reduce((a, r) => a + r.cents, 0),
+    `<p>${items.length} transactions · Net excluding transfers ${usd(
+      items.reduce((a, r) => a + (r.cat === "Transfers" ? 0 : r.cents), 0),
       true,
     )}</p>` + table(items)
   );
@@ -368,7 +377,9 @@ async function readFiles(files) {
         ...rows.map((r) => ({
           ...r,
           account: r.account || account,
-          cat: r.cat || classify(r.name, r.cents),
+          cat: cardPayment(r)
+            ? "Transfers"
+            : r.cat || classify(r.name, r.cents),
         })),
       );
     } catch (e) {
@@ -441,7 +452,9 @@ function review(message) {
   );
   $("#review").onsubmit = (e) => {
     e.preventDefault();
-    const add = included().map(({ group, ...r }) => r);
+    const add = included().map(({ group, ...r }) =>
+      cardPayment(r) && r.cat === "Other" ? { ...r, cat: "Transfers" } : r,
+    );
     if (add.some((r) => !r.name || !r.cents || !r.account))
       return alert("Enter a name, account and nonzero amount.");
     const next = importing ? [...own, ...add] : [...(demo ? sample : own)];
@@ -542,6 +555,13 @@ if (typeof document !== "undefined") {
     if (!button || button.disabled) return;
     const [action, value, id] = button.dataset.click.split(":");
     switch (action) {
+      case "bill":
+        editBill(value);
+        break;
+      case "period":
+        cycleView = value === "cycle";
+        render();
+        break;
       case "categories":
         openCategories();
         break;
@@ -664,6 +684,10 @@ if (typeof document !== "undefined") {
         break;
       case "name":
         pending[index].name = value.trim();
+        if (cardPayment(pending[index]) && pending[index].cat === "Other") {
+          pending[index].cat = "Transfers";
+          $("#r" + index + " select").value = "Transfers";
+        }
         duplicates();
         break;
       case "cents":
