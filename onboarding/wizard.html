@@ -84,7 +84,8 @@ dialog{border:0;max-width:min(92%,480px);border-radius:23px;padding:27px;color:i
 </main>
 <dialog id="info"><h2>How setup works</h2>
 <p>FINMAP runs on Cloudflare. Your computer guides setup and can be off afterwards. Your phone needs an internet connection.</p>
-<p>This local guide uses your selections. It cannot verify your account or read your transactions. It creates QR codes locally. Enter private credentials only on the intended provider’s site.</p>
+<p>This local guide uses your selections. It cannot verify your account or read your transactions. It creates QR codes locally. Never enter credentials into this file. Use your own FINMAP site for the one-time Plaid setup and sign in to your bank only through the bank authorization flow.</p>
+<p>The wizard QR opens FINMAP on your phone. A passkey QR on your computer signs you in on the computer. If stuck on Connecting, enable Bluetooth on both devices and retry nearby. To open FINMAP on iPhone, use your site address in Safari.</p>
 <p>If passkey sign-in fails, check that the address matches your original site and that your passkey is available on this device. Reinstalling will not recover an old ledger.</p>
 <p><a href="https://dash.cloudflare.com/" target="_blank" rel="noreferrer">Cloudflare</a> · <a href="https://dashboard.plaid.com/" target="_blank" rel="noreferrer">Plaid</a> · <a href="https://support.apple.com/guide/iphone/sign-in-with-passkeys-iphf538ea8d0/ios" target="_blank" rel="noreferrer">Apple passkeys</a></p>
 <button class="primary" id="close">Got it</button></dialog>

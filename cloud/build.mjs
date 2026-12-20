@@ -47,6 +47,7 @@ const files = (await readdir("dist", { recursive: true, withFileTypes: true }))
 for (const path of [
   ...files,
   "cloud/worker.js",
+  "cloud/plaid-setup.js",
   "cloud/interface.js",
   "cloud/auth.js",
   "cloud/store.js",

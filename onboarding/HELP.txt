@@ -23,6 +23,12 @@ or credentials. The QR contains only the address. Open Continue on iPhone.html
 if it does not open automatically. Verify that you can recover your passkey
 before changing phones. FINMAP has no in-app passkey reset.
 
+Open Connections in your private FINMAP site for optional bank sync.
+Choose Set up Plaid, sign in to Plaid or create an account, and verify
+the Client ID and Production secret once on your FINMAP site. Existing
+configured sites go directly to Connect a bank. Use Reconnect to repair
+an existing link. No manual Cloudflare secret configuration is needed.
+
 If login fails before CREATE, check connectivity and try again. To refresh an
 expired Cloudflare developer login, use npx wrangler login --use-keyring in
 this folder after dependencies install. Use npx wrangler logout to remove

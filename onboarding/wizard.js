@@ -338,6 +338,8 @@ function manual() {
     capture,
   );
 }
+const passkeyHelp =
+  "This wizard’s QR opens FINMAP on your iPhone. A second QR after <b>Unlock FINMAP</b> on your computer signs you in on that computer. If it stays on Connecting, turn on Bluetooth on both devices, keep them nearby and scan a fresh code with Camera. To use just your iPhone, open the address directly in Safari and unlock with Face ID.";
 function phone() {
   if (!valid(site)) return reuse();
   view(
@@ -354,6 +356,7 @@ function phone() {
       '<div class="address">' +
       link(site, site) +
       "</div>" +
+      note(passkeyHelp) +
       detail(
         "Having trouble?",
         "If your default browser opens instead, open the same address in Safari. For an existing site, an unexpected setup prompt means you should stop and check the address. " +
@@ -437,14 +440,21 @@ function bank() {
   view(
     3,
     "Where are you with Plaid?",
-    "Start on your iPhone in Banks → Check setup. Use the result to choose the right step.",
-    option(
-      "linked",
-      "check-check",
-      "mint",
-      "My bank is already connected",
-      "Check the latest transactions without adding a duplicate.",
-    ) +
+    "Check Connections in FINMAP first. If this is your first time, sign in or create a Plaid account below.",
+    '<div class="chips">' +
+      link(plaid, "Sign in to Plaid", true) +
+      link(plaid + "signup", "Create Plaid account", true) +
+      "</div>" +
+      "<p>" +
+      link(site + "/?connections", "Open FINMAP Connections", true) +
+      "</p>" +
+      option(
+        "linked",
+        "check-check",
+        "mint",
+        "My bank is already connected",
+        "Check the latest transactions without adding a duplicate.",
+      ) +
       option(
         "ready",
         "link",
@@ -457,7 +467,7 @@ function bank() {
         "key-round",
         "peach",
         "My Trial is approved",
-        "Add Production keys in Cloudflare.",
+        "Finish one-time setup inside FINMAP.",
       ) +
       option(
         "apply",
@@ -504,28 +514,24 @@ function apply() {
   });
 }
 function keys() {
-  const worker = site.split("/")[2].split(".")[0];
   view(
     3,
-    "Add your Plaid keys",
-    "Only enter these values inside Cloudflare. This wizard does not collect any secrets.",
+    "Set up Plaid in FINMAP",
+    "Plaid sign-in opens the dashboard. Each personal FINMAP site also needs one-time API authorization.",
     steps(
-      link(plaid + "developers/keys", "Open Plaid keys", true) +
-        " Choose Production. Keep this tab open.",
-      link(cf, "Open Cloudflare", true) +
-        " Go to <b>Workers &amp; Pages → " +
-        worker +
-        " → Settings → Variables and Secrets</b>.",
-      "Choose <b>Add</b> and select <b>Secret</b> for each value. Save the Client ID as <code>PLAID_CLIENT_ID</code> and the Production secret as <code>PLAID_SECRET</code>. Select <b>Deploy</b>.",
-      "On iPhone tap <b>Banks → Check setup</b>. Look for <b>Connect a bank</b>.",
+      link(site + "/?connections", "Open Connections", true) +
+        " on your computer or use <b>Connections</b> on iPhone. Unlock with your passkey.",
+      "Choose <b>Set up Plaid</b>. If you already see <b>Connect a bank</b>, skip this step.",
+      "Use " +
+        link(plaid + "developers/keys", "Plaid Production keys") +
+        " to copy your Client ID and Production secret into your own FINMAP site. Tap <b>Verify and save</b>.",
     ) +
       note(
-        "Leave DATA_KEY and SETUP_HASH untouched. Changing the data key can lock you out of your saved records.",
-        "warn",
+        "Your site verifies and encrypts the values. Never paste credentials into a chat, the downloaded wizard or a public page. Bank sign-in happens later.",
       ) +
       check("Connect a bank is available in FINMAP."),
     bank,
-    "Continue on iPhone",
+    "Continue to bank",
     connect,
   );
 }
@@ -534,17 +540,17 @@ function connect() {
   view(
     3,
     "Link one bank at a time",
-    "If the institution is already listed in Banks, use Reconnect instead of adding it again.",
+    "If the institution is already listed in Connections, use Reconnect instead of adding it again.",
     steps(
-      "Tap <b>Banks → Connect a bank</b>. Type <b>LINK</b> and tap <b>Open Plaid</b>.",
+      "Tap <b>Connections → Connect a bank</b>. Review the Trial warning and tap <b>Continue to Plaid</b>.",
       "Select your institution and approve the accounts you want to share. Follow the bank’s sign-in prompts.",
-      "Return to FINMAP. Tap <b>Check connection</b>, then <b>Sync now</b>. Initial history may take a few minutes.",
+      "FINMAP checks the link when Plaid sends you back. If needed, return to <b>Connections → Check connection</b> and tap <b>Sync now</b>. Initial history may take a few minutes.",
     ) +
       note(
         "Only link real accounts after verifying your Trial plan. A duplicate connection can permanently use another Trial slot.",
         "warn",
       ) +
-      check("My institution is listed in Banks."),
+      check("My institution is listed in Connections."),
     bank,
     "Finish guide",
     finish,
@@ -557,7 +563,7 @@ function linked() {
     "Check your existing connection",
     "Keep your current bank connection.",
     steps(
-      "In <b>Banks</b>, review the institution and last sync. Use <b>Sync now</b> if necessary.",
+      "In <b>Connections</b>, review the institution and last sync. Use <b>Sync now</b> if necessary.",
       "If action is required, tap <b>Reconnect</b> for that institution and follow Plaid’s prompts.",
       "Check <b>Activity</b> for posted transactions. Pending charges may appear later.",
     ) +
@@ -583,16 +589,17 @@ function finish() {
       "<br><h2>What to check next</h2>" +
       steps(
         bankMode
-          ? "Check <b>Banks</b> for your last successful sync. Compare posted transactions with your bank."
+          ? "Check <b>Connections</b> for your last successful sync. Compare posted transactions with your bank."
           : method === "manual"
             ? "Review this month’s <b>Home</b> totals and check categories in <b>Activity</b>."
             : "Try <b>Activity → Add transaction</b>. Save a $4.50 coffee as -4.50. Reopen FINMAP and delete the test entry.",
         "Keep your passkey recoverable. Use the lock icon to sign out. Back up transactions from <b>Files → Export all transactions</b>. Protect the unencrypted CSV.",
         "Bookmark your address. " + link(site, site),
       ) +
+      note(passkeyHelp) +
       '<br><button class="inline" id="again">Review transaction options</button>',
     { linked, connect, manual: imports, later: money }[method],
-    "Open FINMAP",
+    "Open FINMAP on this computer",
     () => window.open(site, "_blank", "noopener,noreferrer"),
   );
   on("again", money);

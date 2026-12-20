@@ -1,6 +1,7 @@
 import { interfaceResponse } from "./interface.js";
 import { auth, cookies, getSession } from "./auth.js";
-import { banking, ready, sync } from "./banks.js";
+import { plaidSetup } from "./plaid-setup.js";
+import { banking, ready, sync, withPlaid, configurePlaid } from "./banks.js";
 import { check, read, write } from "./store.js";
 const reply = (data, status = 200, headers = {}) =>
   Response.json(data, {
@@ -69,6 +70,18 @@ export default {
         "Private deployment is awaiting configuration.",
         503,
       );
+      if (
+        url.origin === env.SITE &&
+        url.pathname === "/api/plaid-setup" &&
+        req.method === "GET"
+      ) {
+        if (!(await getSession(req, env)))
+          return Response.redirect(env.SITE + "/?connections", 303);
+        const config = await withPlaid(env);
+        if (config.PLAID_CLIENT_ID || config.PLAID_SECRET)
+          return Response.redirect(env.SITE + "/?connections", 303);
+        return plaidSetup();
+      }
       check(
         url.origin === env.SITE &&
           req.method === "POST" &&
@@ -99,7 +112,10 @@ export default {
         return reply({
           rev: await write(env, "ledger", body.rev, ledger(body)),
         });
-      return reply(await banking(env, path, body));
+      const configured = await withPlaid(env);
+      if (path === "configure-plaid")
+        return reply(await configurePlaid(configured, body));
+      return reply(await banking(configured, path, body));
     } catch (e) {
       return reply(
         { error: e.safe ? e.message : "Request failed. Please retry." },
@@ -111,6 +127,7 @@ export default {
     await env.DB.prepare("DELETE FROM sessions WHERE expires<?")
       .bind(Date.now())
       .run();
-    if (ready(env)) await sync(env);
+    const configured = await withPlaid(env);
+    if (ready(configured)) await sync(configured);
   },
 };

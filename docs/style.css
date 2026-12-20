@@ -951,3 +951,17 @@ html:not(.locked) #entry,
   outline-offset: 3px;
   border-radius: 3px;
 }
+.setup-plaid {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 10px;
+}
+.connect .line, .welcome .line { flex-wrap: wrap; }
+@media (max-width: 760px) {
+  nav button:last-child { flex: 1.45; }
+}
+@media (max-width: 374px) {
+  nav button { font-size: 9px; }
+  nav button:last-child { flex: 1.65; }
+}

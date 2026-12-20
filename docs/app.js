@@ -102,7 +102,7 @@ function switchMode() {
         .pop() || now;
   go("Overview");
 }
-const mobileNames = { Overview: "Home", Transactions: "Activity", Bills: "Bills", Transfers: "Moves", Statements: "Files", Connections: "Banks" };
+const mobileNames = { Overview: "Home", Transactions: "Activity", Bills: "Bills", Transfers: "Moves", Statements: "Files", Connections: "Connections" };
 function render() {
   $("nav").innerHTML = Object.entries(pages)
     .map(
@@ -130,7 +130,7 @@ function render() {
       ? connections()
       : view === "Overview"
         ? (!demo && !testing && !data().length
-            ? `<article class="welcome"><h2>Start your ledger</h2><p>Import your first statement or enter a transaction to see your monthly snapshot.</p><div class="line"><button class="link" onclick="edit(-1)">${icon("plus")} Add transaction</button><button class="link" onclick="switchMode()">Explore sample data</button></div></article>`
+            ? `<article class="welcome"><h2>Start your ledger</h2><p>Connect a bank, upload statements or add transactions by hand.</p>${isCloud ? `<button class="primary" onclick="go('Connections')">${icon("landmark")} Bank connections</button>` : ""}<div class="line"><button class="link" onclick="edit(-1)">${icon("plus")} Add transaction</button><button class="link" onclick="switchMode()">Explore sample data</button></div></article>`
             : "") +
           cards(t) +
           `<div class="charts">${flow()}${breakdown(rows)}</div><article><div class="line"><h2>Recent transactions</h2><button class="link" onclick="go('Transactions')">View all ${icon("arrow-up-right")}</button></div>${table(rows, 5)}</article>`

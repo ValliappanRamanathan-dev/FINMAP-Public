@@ -5,7 +5,9 @@ import {
 } from "@simplewebauthn/browser";
 const root = document.documentElement;
 let code = new URLSearchParams(location.hash.slice(1)).get("setup");
-if (location.hash) history.replaceState(null, "", location.pathname);
+const destination = new URLSearchParams(location.search).get("connections");
+if (location.hash || location.search)
+  history.replaceState(null, "", location.pathname);
 let authBusy = true,
   locking = false,
   rev = 0,
@@ -65,7 +67,8 @@ async function load() {
         .map((r) => r.date.slice(0, 7))
         .sort()
         .pop() || now;
-  go("Overview");
+  go(destination !== null ? "Connections" : "Overview");
+  if (destination === "return" && bank?.linking) await bankAction("finish");
   panel.replaceChildren();
   root.classList.remove("locked");
   lastActivity = Date.now();

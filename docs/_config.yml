@@ -1,4 +1,4 @@
 title: FINMAP
-finmap_version: "1.1.2"
+finmap_version: "1.2.0"
 plugins:
   - jekyll-github-metadata

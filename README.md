@@ -27,9 +27,19 @@ Explore the iPhone and desktop layouts with sample data. Select a screenshot to 
 2. For a new site, follow the wizard to create or sign in to Cloudflare. Choose Workers Free, set a workers.dev subdomain and enable two-factor authentication. Install Node.js 24 with npm. The wizard extracts an installation kit for your computer.
 3. Review the installation scripts. Extract the ZIP and run the Mac or Windows launcher. Confirm your Cloudflare account before typing CREATE. Save the one-time setup code privately and secure the installation folder and encrypted key backup. Keep the laptop on until installation finishes.
 4. Scan the address QR code on your iPhone. In Safari, use Share → Add to Home Screen, then open FINMAP and enroll your passkey using the setup code. Keep your address bookmarked. Cloudflare runs the site while your computer is off.
-5. Start with statements or follow the wizard to request Plaid Transactions access. Plaid decides eligibility. Add Production credentials only in your own Worker secrets. Check your plan before connecting. [Plaid Trial](https://support.plaid.com/hc/en-us/articles/39994173227159-What-is-the-Plaid-Trial-plan) counts ten lifetime connections, including duplicates and removed connections. One connection can contain several accounts.
+5. Start with statements or follow the wizard to request Plaid Transactions access. Plaid decides eligibility. Use **Connections → Set up Plaid** on your own FINMAP site. Sign in or register with Plaid. Copy your Production Client ID and secret once into FINMAP and choose **Verify and save**. Existing configured sites skip this step. Then choose **Connect a bank → Continue to Plaid**. Check your plan before connecting. [Plaid Trial](https://support.plaid.com/hc/en-us/articles/39994173227159-What-is-the-Plaid-Trial-plan) counts ten lifetime connections, including duplicates and removed connections. One connection can contain several accounts.
 
 Review imported amounts and avoid overlapping imports. Cloudflare and Plaid have separate limits and terms. This project does not enroll you in a paid plan.
+
+### Two QR codes
+
+The setup wizard’s code opens your site on iPhone. A QR after choosing Unlock on a computer lets your phone sign in on that computer. For a stalled connection, enable Bluetooth on both devices, hold them nearby and scan a fresh code. To sign in on iPhone, open your FINMAP address in Safari.
+
+### Plaid setup and updates
+
+This feature needs the 1.2 Worker. The setup form is served directly by your own Worker after authentication. It verifies the two values with Plaid and encrypts them in your D1 database using the existing Worker key. Existing Worker secrets take precedence. Never share your credentials. The bank authorization screen belongs to Plaid or your bank. If the automatic return is interrupted, open Connections and select Check connection before trying a new link.
+
+For an older public installation, retain your configured folder and secure a backup. From a trusted copy of the 1.2 release, replace only the cloud, docs and vendor directories, index.html, icons, manifest and package files in the original installation folder. Keep wrangler.toml, the same Worker URL, DB binding, secrets and recovery files. Verify the account and run `npm ci`, `npm run build` and `npx wrangler deploy --keep-vars`. Do not rerun new-site setup.
 
 ## Who controls what?
 

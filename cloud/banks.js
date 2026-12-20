@@ -4,7 +4,8 @@ async function call(env, path, params) {
   check(ready(env), "Live bank sync needs Production keys.", 400);
   const response = await fetch("https://production.plaid.com/" + path, {
     method: "POST",
-    redirect: "error",
+    redirect: "manual",
+    signal: AbortSignal.timeout(15000),
     headers: {
       "content-type": "application/json",
       "Plaid-Version": "2020-09-14",
@@ -15,9 +16,66 @@ async function call(env, path, params) {
       secret: env.PLAID_SECRET,
     }),
   });
+  check(
+    response.status < 300 || response.status >= 400,
+    "Unexpected Plaid redirect.",
+    502,
+  );
   const result = await response.json();
   check(response.ok, result.error_code || "Plaid request failed", 400);
   return result;
+}
+// Retain existing Worker secrets. Never publish or return saved credentials.
+export async function withPlaid(env) {
+  if (env.PLAID_CLIENT_ID || env.PLAID_SECRET) return env;
+  const { value } = await read(env, "plaid-config");
+  return value
+    ? { ...env, PLAID_CLIENT_ID: value.client, PLAID_SECRET: value.secret }
+    : env;
+}
+export async function configurePlaid(env, { client, secret }) {
+  check(
+    !env.PLAID_CLIENT_ID && !env.PLAID_SECRET,
+    "Existing Plaid settings are protected. Return to Connections.",
+    409,
+  );
+  check(
+    !(await env.DB.prepare(
+      "SELECT id FROM records WHERE id LIKE 'bank:%' LIMIT 1",
+    ).first()),
+    "Existing bank links need their original Plaid settings.",
+    409,
+  );
+  check(
+    [client, secret].every(
+      (v) => typeof v === "string" && /^[a-zA-Z0-9_-]{16,128}$/.test(v),
+    ),
+    "Check both Production values.",
+    400,
+  );
+  try {
+    const result = await call(
+      { ...env, PLAID_CLIENT_ID: client, PLAID_SECRET: secret },
+      "institutions/get",
+      { country_codes: ["US"], count: 1, offset: 0 },
+    );
+    check(Array.isArray(result.institutions), "Invalid Plaid response.", 502);
+  } catch (error) {
+    check(
+      false,
+      [
+        "INVALID_API_KEYS",
+        "INVALID_CREDENTIALS",
+        "INVALID_FIELD",
+        "INVALID_INPUT",
+      ].includes(error.message)
+        ? "Plaid rejected these values. Check your Client ID and Production secret."
+        : "Cannot verify with Plaid. Check Production access and try again.",
+      400,
+    );
+  }
+  await write(env, "plaid-config", 0, { client, secret });
+  return { ok: true };
 }
 export async function bankList(env) {
   const keys = (
@@ -29,6 +87,8 @@ export async function bankList(env) {
 }
 export function snapshot(env, items, linking = false) {
   return {
+    inAppSetup: true,
+    setupAvailable: !env.PLAID_CLIENT_ID && !env.PLAID_SECRET && !items.length,
     ready: ready(env),
     env: "production",
     linking,
@@ -117,11 +177,14 @@ export async function banking(env, path, body) {
   const link = await read(env, "link");
   const pending = link.value?.expires > Date.now();
   if (path === "start") {
+    check(!pending, "Finish the current connection first.", 409);
     const args = {
       client_name: "FINMAP",
       country_codes: ["US"],
       language: "en",
-      hosted_link: {},
+      hosted_link: {
+        completion_redirect_uri: env.SITE + "/?connections=return",
+      },
       user: { client_user_id: await userID(env) },
     };
     if (body.id) {
@@ -141,6 +204,10 @@ export async function banking(env, path, body) {
       id: body.id,
     });
     return { url: url.href };
+  }
+  if (path === "cancel-link") {
+    if (pending) await write(env, "link", link.rev, null);
+    return snapshot(env, await bankList(env));
   }
   if (path === "finish") {
     check(pending, "Start a new connection.", 400);

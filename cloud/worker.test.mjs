@@ -154,3 +154,126 @@ test("Plaid duplicate, pending, modified and removed transactions stay consisten
   applyPage(bank, { ...page, added: [], removed: [row] });
   assert.equal(Object.keys(bank.rows).length, 0);
 });
+
+test("Only signed-in owners can set up Plaid. Credentials never return in status or snapshots", async (t) => {
+  const e = await env(),
+    token = random(),
+    cookie = "__Host-finmap=" + token;
+  e.DB.prepare("INSERT INTO sessions VALUES(?,?,?)")
+    .bind(await hash(token), random(), Date.now() + 60000)
+    .run();
+  const page = async (cookie = "") =>
+    worker.fetch(
+      new Request(e.SITE + "/api/plaid-setup", { headers: { cookie } }),
+      e,
+    );
+  assert.equal((await page()).status, 303);
+  const form = await page(cookie);
+  assert.equal(form.status, 200);
+  assert.match(
+    form.headers.get("content-security-policy"),
+    /frame-ancestors 'none'/,
+  );
+  assert.match(form.headers.get("cache-control"), /no-store/);
+  assert.doesNotMatch(await form.text(), /script src=/);
+  const settings = { client: random(), secret: random() };
+  const send = (action, body = {}) =>
+    post(e, action, { env: "production", ...body }, cookie);
+  assert.equal((await post(e, "configure-plaid", settings)).status, 401);
+  assert.equal(
+    (await send("configure-plaid", { client: "wrong" })).status,
+    400,
+  );
+  const initial = globalThis.fetch;
+  t.after(() => (globalThis.fetch = initial));
+  const calls = [];
+  let valid = false;
+  globalThis.fetch = async (url, opts) => {
+    assert.equal(new URL(url).origin, "https://production.plaid.com");
+    assert.equal(opts.redirect, "manual");
+    const body = JSON.parse(opts.body);
+    assert.equal(body.secret, settings.secret);
+    assert.equal(body.client_id, settings.client);
+    const path = new URL(url).pathname;
+    calls.push(path);
+    if (!valid)
+      return Response.json({ error_code: settings.secret }, { status: 400 });
+    if (path === "/institutions/get")
+      return Response.json({ institutions: [] });
+    if (path === "/link/token/create") {
+      assert.equal(
+        body.hosted_link.completion_redirect_uri,
+        e.SITE + "/?connections=return",
+      );
+      assert.deepEqual(body.products, ["transactions"]);
+      return Response.json({
+        hosted_link_url: "https://secure.plaid.com/test",
+        link_token: "fake-token",
+        expiration: new Date(Date.now() + 60000).toISOString(),
+      });
+    }
+    if (path === "/link/token/get")
+      return Response.json({
+        link_sessions: [
+          {
+            results: {
+              item_add_results: [
+                { public_token: "fake-public", institution: { name: "Demo" } },
+              ],
+            },
+          },
+        ],
+      });
+    if (path === "/item/public_token/exchange")
+      return Response.json({ access_token: "fake-access" });
+    if (path === "/transactions/sync")
+      return Response.json({
+        added: [],
+        modified: [],
+        removed: [],
+        accounts: [],
+        has_more: false,
+        next_cursor: "done",
+      });
+    throw Error("Unexpected API call");
+  };
+  const failure = await send("configure-plaid", settings);
+  assert.equal(failure.status, 400);
+  assert(!(await failure.text()).includes(settings.secret));
+  assert.equal((await read(e, "plaid-config")).rev, 0);
+  valid = true;
+  assert.deepEqual(await (await send("configure-plaid", settings)).json(), {
+    ok: true,
+  });
+  assert.deepEqual((await read(e, "plaid-config")).value, settings);
+  assert(
+    !e.DB.prepare("SELECT ciphertext FROM records WHERE id='plaid-config'")
+      .first()
+      .ciphertext.includes(settings.secret),
+  );
+  assert.equal((await send("configure-plaid", settings)).status, 409);
+  assert.equal((await page(cookie)).status, 303);
+  assert.deepEqual(calls, ["/institutions/get", "/institutions/get"]);
+  assert.equal((await send("start")).status, 403);
+  assert.equal((await send("start", { confirm: "LINK" })).status, 200);
+  assert.equal((await send("start", { confirm: "LINK" })).status, 409);
+  assert.equal((await send("finish")).status, 200);
+  assert.equal((await send("sync")).status, 200);
+  for (const action of ["status", "snapshot"]) {
+    const data = await (await send(action)).json();
+    assert.equal(data.ready, true);
+    if (action === "snapshot") assert.equal(data.items[0].name, "Demo");
+    for (const s of [
+      settings.client,
+      settings.secret,
+      "fake-access",
+      "fake-token",
+    ])
+      assert(!JSON.stringify(data).includes(s));
+  }
+  const bound = { ...e, PLAID_CLIENT_ID: random(), PLAID_SECRET: random() };
+  assert.equal(
+    (await post(bound, "configure-plaid", settings, cookie)).status,
+    409,
+  );
+});
