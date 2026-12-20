@@ -4,7 +4,7 @@ A single-owner finance app for iPhone and desktop. Track income, spending, trans
 
 **[Download FINMAP Setup for Windows or Mac](https://github.com/ValliappanRamanathan-dev/FINMAP-Public/releases/latest/download/FINMAP-Setup.html)** · [Preview screenshots](#preview-finmap) · [Installation help](onboarding/HELP.txt)
 
-## Sample data poppulation Preview in FINMAP 
+## Sample data Preview in FINMAP 
 
 Explore the iPhone and desktop layouts with sample data. Select a screenshot to see it at full size.
 
