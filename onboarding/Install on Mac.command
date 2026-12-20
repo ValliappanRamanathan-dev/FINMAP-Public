@@ -11,7 +11,7 @@ function finmap_install() {
     return 1
   fi
   echo "Preparing the FINMAP installer. Sign in to Cloudflare if prompted."
-  npm ci --no-fund --no-audit && node setup.mjs
+  npm ci --ignore-scripts --no-fund --no-audit && node setup.mjs
 }
 finmap_install || echo "Setup stopped. Keep this folder. See HELP.txt before trying again."
 read -r "?Press Return to close this window."

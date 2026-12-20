@@ -113,8 +113,8 @@ function connections() {
   const sandbox = bank?.env === "sandbox",
     items = bank?.items || [];
   const btn = (action, title, cls = "link") =>
-    `<button class="${cls}" ${busy ? "disabled" : ""} onclick="${action}">${title}</button>`;
-  return `<article class="connect"><div class="line"><h2>Plaid ${bank ? (sandbox ? "Sandbox" : "Production") : ""}</h2>${btn("bankAction('status')", icon("refresh-cw") + "Check setup")}</div>
+    `<button class="${cls}" ${busy ? "disabled" : ""} data-click="${esc(action)}">${title}</button>`;
+  return `<article class="connect"><div class="line"><h2>Plaid ${bank ? (sandbox ? "Sandbox" : "Production") : ""}</h2>${btn("bank:status", icon("refresh-cw") + "Check setup")}</div>
  <p role="status">${busy ? "Working…" : esc(notice)}</p>
  ${
    !bank
@@ -130,17 +130,17 @@ function connections() {
  <a class="primary setup-plaid" href="/api/plaid-setup">${icon("landmark")} Set up Plaid</a>`
                : `<p>${bank.inAppSetup ? "Existing Plaid settings are incomplete. Restore your original credentials before reconnecting." : "This installation needs the FINMAP 1.2 backend to set up Plaid here. Keep your existing site and database. Ask the site owner to update the Worker."}</p>`
            }
- <button class="link" onclick="upload()">${icon("upload")}Import statements instead</button>`
+ <button class="link" data-click="upload">${icon("upload")}Import statements instead</button>`
          : `<h2>Set up ${sandbox ? "test" : "live"} access</h2><p>Open the <a href="https://dashboard.plaid.com/developers/keys" target="_blank" rel="noopener">Plaid Dashboard</a>. ${sandbox ? "Run <b>Set Up Sandbox.command</b> in the FINMAP folder and enter your Client ID and Sandbox secret." : "Follow the Production instructions in the README and confirm your Trial plan in Plaid."} Keys are stored in macOS Keychain. Return here and select Check setup.</p>`
        : `
  <p>${sandbox ? "Test with sample bank accounts. No personal data or Trial connections are used." : "Plaid is configured. Choose a US bank or credit card. For an existing institution, use Reconnect."}</p>
- ${bank.linking ? "" : `<div class="line">${btn("bankAction('start')", icon("landmark") + "Connect a bank", "primary")}${sandbox ? btn("bankAction('fixture')", "Add Sandbox test bank") : ""}</div>`}
- ${bank.linking ? `<p>If you finished with Plaid, check the connection before starting another.</p><div class="line">${hosted ? `<a class="primary" target="_blank" rel="noopener noreferrer" href="${esc(hosted)}">Open Plaid ↗</a>` : ""}${btn("bankAction('finish')", "Check connection", "primary")}${bank.inAppSetup ? btn("bankAction('cancel-link')", "Cancel unfinished setup") : ""}</div>` : ""}`
+ ${bank.linking ? "" : `<div class="line">${btn("bank:start", icon("landmark") + "Connect a bank", "primary")}${sandbox ? btn("bank:fixture", "Add Sandbox test bank") : ""}</div>`}
+ ${bank.linking ? `<p>If you finished with Plaid, check the connection before starting another.</p><div class="line">${hosted ? `<a class="primary" target="_blank" rel="noopener noreferrer" href="${esc(hosted)}">Open Plaid ↗</a>` : ""}${btn("bank:finish", "Check connection", "primary")}${bank.inAppSetup ? btn("bank:cancel-link", "Cancel unfinished setup") : ""}</div>` : ""}`
  }
  ${trialNotice()}
- </article><article><div class="line"><h2>Connected institutions</h2>${items.length ? btn("bankAction('sync')", icon("refresh-cw") + "Sync now") : ""}</div>
- ${items.map((r) => `<div class="source line"><div><b>${esc(r.name)}</b><p>${r.count} posted USD transactions · ${r.synced ? new Date(r.synced * 1000).toLocaleString() : "Awaiting sync"}</p>${r.error ? `<p>Sync issue · ${esc(r.error)}</p>` : ""}</div><div>${btn("bankAction('start','" + r.id + "')", "Reconnect")}${btn("bankAction('remove','" + r.id + "')", "Disconnect")}</div></div>`).join("") || "<p>No institutions connected.</p>"}
- ${items.length ? btn("showBankLedger()", "View " + (sandbox ? "Sandbox" : "personal") + " dashboard →", "primary") : ""}
+ </article><article><div class="line"><h2>Connected institutions</h2>${items.length ? btn("bank:sync", icon("refresh-cw") + "Sync now") : ""}</div>
+ ${items.map((r) => `<div class="source line"><div><b>${esc(r.name)}</b><p>${r.count} posted USD transactions · ${r.synced ? new Date(r.synced * 1000).toLocaleString() : "Awaiting sync"}</p>${r.error ? `<p>Sync issue · ${esc(r.error)}</p>` : ""}</div><div>${btn("bank:start:" + r.id, "Reconnect")}${btn("bank:remove:" + r.id, "Disconnect")}</div></div>`).join("") || "<p>No institutions connected.</p>"}
+ ${items.length ? btn("showBankLedger", "View " + (sandbox ? "Sandbox" : "personal") + " dashboard →", "primary") : ""}
  <p>FINMAP checks for updates every six hours${isCloud ? " when connected" : " while open"}. Initial history can take a few minutes. Use Sync now to check again. Only posted USD transactions from checking, savings and credit accounts are included. Avoid importing overlapping statement periods.</p></article>`;
 }
 function showBankLedger() {
@@ -162,8 +162,8 @@ async function bankAction(action, id, auto = false, confirmed = false) {
         "Connect a bank",
         `<p>Plaid Trial allows 10 lifetime connections. Duplicates count and disconnecting does not restore a slot. Use Reconnect for a bank already listed.</p>
         <p>Plaid and your bank will ask you to approve access. Return to FINMAP after approval.</p>
-        <div class="line"><button class="primary" onclick="dialog.close();bankAction('start',null,false,true)">Continue to Plaid</button>
-        <button class="link" onclick="dialog.close()">Cancel</button></div>`,
+        <div class="line"><button class="primary" data-click="confirmLink">Continue to Plaid</button>
+        <button class="link" data-click="close">Cancel</button></div>`,
       );
       return;
     }

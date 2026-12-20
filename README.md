@@ -1,4 +1,6 @@
-# FINMAP Built using CODEX
+# FINMAP
+
+**[Read the security and privacy guide](SECURITY.md)** · [Update an existing site](#updates)
 
 A single-owner finance app for iPhone and desktop. Track income, spending, transfers and bills in your own Cloudflare account. Review CSV and text-based PDF statements before saving. US bank sync through Plaid is optional.
 
@@ -39,30 +41,28 @@ The setup wizard’s code opens your site on iPhone. A QR after choosing Unlock 
 
 ### Plaid setup and updates
 
-This feature needs the 1.2 Worker. The setup form is served directly by your own Worker after authentication. It verifies the two values with Plaid and encrypts them in your D1 database using the existing Worker key. Existing Worker secrets take precedence. Never share your credentials. The bank authorization screen belongs to Plaid or your bank. If the automatic return is interrupted, open Connections and select Check connection before trying a new link.
-
-For an older public installation, retain your configured folder and secure a backup. From a trusted copy of the 1.2 release, replace only the cloud, docs and vendor directories, index.html, icons, manifest and package files in the original installation folder. Keep wrangler.toml, the same Worker URL, DB binding, secrets and recovery files. Verify the account and run `npm ci`, `npm run build` and `npx wrangler deploy --keep-vars`. Do not rerun new-site setup.
+Plaid setup requires Worker 1.2 or later. The setup form is served directly by your own Worker after authentication. It verifies the two values with Plaid and encrypts them in your D1 database using the existing Worker key. Existing Worker secrets take precedence. Never share your credentials. The bank authorization screen belongs to Plaid or your bank. If the automatic return is interrupted, open Connections and select Check connection before trying a new link.
 
 ## Who controls what?
 
-| Component | Owner | What it does |
+| Component | Owner | Purpose |
 | --- | --- | --- |
-| Public GitHub Pages site | Publisher | Distributes the interface code and setup instructions. No FINMAP sign-in here. |
-| Cloudflare Worker | You | Serves the app at your address, checks your passkey and runs the API and optional bank sync. |
-| Cloudflare D1 | You | Holds encrypted ledger and bank records, passkey registration and session metadata. Your Worker holds the encryption key. |
-| iPhone | You | Opens your own site and authenticates with a passkey. |
-
-**Only install if you trust the publisher.** Your Worker requests a public code bundle without forwarding your cookies or ledger. The interface runs on your own site and can read and modify information available to your signed-in session. The publisher can change this code. Cloudflare hosts the backend and can process decrypted data. This app has no independent security audit.
+| GitHub Releases and Pages | Publisher | Setup package, version information and instructions |
+| Cloudflare Worker | You | Installed interface, passkey verification, API and optional bank sync |
+| Cloudflare D1 | You | Encrypted ledger and bank records, public passkey registration and session metadata |
+| iPhone | You | Opens your site and uses your passkey |
 
 ## Updates
 
-GitHub Pages builds the interface from `main` in `/docs`. Each successful build gets a release ID from the commit. Your Worker checks the bundle format and uses its packaged interface if the feed is unavailable. FINMAP checks on resume and every five minutes while open. Refresh waits for an idle app. Allow time for publishing and caching.
+**Choose Update existing FINMAP in the latest setup.** Use existing site simply opens your site. New site is for first-time setup only.
 
-On iPhone, open **Files → Cloud storage** to see the interface and release ID. On desktop, open **Statements**. When using the shared interface, the last twelve characters identify the published Git commit. A device can temporarily show the previous version while caching or editing. Opening the setup wizard again does not install updates.
+1. Finish edits, check your passkey and keep your original folder and backups. For versions before 2.0, turn off SHARED_UPDATES in Cloudflare and your local wrangler.toml. Close older tabs. Older Workers fall back to their packaged interface when the old feed is unavailable. Upgrade to remove the loader permanently.
+2. [Verify the download](SECURITY.md#before-you-install-or-update). Extract the update ZIP into a fresh folder on Mac or Windows. Install Node.js 24 with npm. Launch **Update on Mac.command** or **Update on Windows.cmd**.
+3. Sign in to your own Cloudflare account. Verify your exact site and database, then type the UPDATE phrase shown. No GitHub account, new setup code or bank reconnection is required.
+4. Keep the new folder private. The updater records the previous Worker version and a time-limited D1 recovery bookmark in .owner-recovery.json. It deploys the packaged interface and backend together, then checks the bindings and live version. This release runs no database migration. Standard single-site installations only. If checks fail, use **Repair & recovery** and [installation help](onboarding/HELP.txt).
+5. Reopen the existing iPhone icon. Check Files → Software updates (Statements on desktop), transactions and Connections. FINMAP checks your own installed version on return and every five minutes while visible. It waits during edits or bank linking. On that screen you can check GitHub manually or opt into a daily check on launch. Declining an update keeps the installed version. External providers can change requirements.
 
-To disable shared updates, set `SHARED_UPDATES` to `off` in your Worker settings and local wrangler.toml, then reopen your site. This uses your packaged copy. Existing owners control backend upgrades, passkey code and database migrations. Standalone installations keep their existing update method. Never run new-site setup over an existing installation.
-
-Keep secrets, backups, statements, exports and your configured folder private. Do not put financial or personal information in public issues. See [installation help](onboarding/HELP.txt) for recovery precautions.
+The public project cannot deploy into your account. If you connected a separate Git deployment service, review its permissions and branches. Read [how security works](SECURITY.md) before trusting any software with financial information.
 
 ## Automatic installer releases
 

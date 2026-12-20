@@ -39,10 +39,23 @@ Workers & Pages and D1 in your Cloudflare account for partial resources.
 Do not overwrite keys or start again. Get technical support using redacted
 errors only. Do not remove the original database to troubleshoot sign-in.
 
-Automatic interface updates come from the FINMAP-Public GitHub Pages site.
-Your own Worker fetches public code. Your passkey, ledger and Plaid settings
-stay with your installation. UI code can read or change the displayed data.
-Install only if you trust the publisher. To pause updates, set SHARED_UPDATES
-to off in your Worker settings and in wrangler.toml. Reload the page to use
-the bundled copy. Backend changes require a separate owner deployment.
-This software is for a single owner and has no independent security audit. Verify all imported amounts and protect unencrypted CSV exports.
+UPDATING AN EXISTING SITE
+Open the latest verified FINMAP-Setup.html. Choose Update existing FINMAP.
+Save edits, verify your original address and passkey, and preserve your old
+folder. Extract to a fresh empty folder. Run Update on Windows.cmd or
+Update on Mac.command. Only approve UPDATE for your exact site and account.
+Never enter CREATE to update. Never paste your secret keys into support chat.
+If updating manually from the fresh folder after reviewing the package,
+run npm ci --ignore-scripts then node setup.mjs --update.
+
+If an update stops, look in Workers & Pages → Deployments. Compare the live
+version with the previous Worker ID in .owner-recovery.json. This hidden
+file includes a time-limited D1 bookmark, not a full backup. A compatible
+Worker rollback does not restore D1. Never restore D1 for a display issue.
+Restoring can lose newer changes. If the file is missing, check the active
+deployment before attempting anything else. Do not reset keys or passkeys.
+Older Workers should have SHARED_UPDATES set to off. For a customized site,
+multiple Workers, a split deployment or a changed schedule, review manually.
+
+The publisher supplies software. Anyone able to change installed code could
+access financial data. Read SECURITY.md. This app has no independent audit.

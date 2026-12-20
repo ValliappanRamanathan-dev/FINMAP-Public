@@ -37,7 +37,7 @@ await build({
 
 // Identify shipped software by its content, including Worker-only changes.
 // The same code produces the same release, locally and on Workers Builds.
-const { version } = JSON.parse(await readFile("package.json", "utf8"));
+const { version, revision } = JSON.parse(await readFile("package.json", "utf8"));
 if (!/^\d+\.\d+\.\d+$/.test(version))
   throw Error("Set a numeric release version");
 const digest = createHash("sha256");
@@ -59,7 +59,7 @@ for (const path of [
     .update("\0")
     .update(await readFile(path));
 }
-const release = version + "-" + digest.digest("hex").slice(0, 12);
+const release = version + "-" + (/^[a-f0-9]{12}$/.test(revision) ? revision : digest.digest("hex").slice(0, 12));
 const page = html
   .replace("data-cloud ", 'data-cloud data-release="' + release + '" ')
   .replace(/(src|href)="([^"]+\.(?:js|css))"/g, '$1="$2?v=' + release + '"');

@@ -1,4 +1,4 @@
-import { interfaceResponse } from "./interface.js";
+import { interfaceResponse, latestVersion } from "./interface.js";
 import { auth, cookies, getSession } from "./auth.js";
 import { plaidSetup } from "./plaid-setup.js";
 import { banking, ready, sync, withPlaid, configurePlaid } from "./banks.js";
@@ -106,6 +106,11 @@ export default {
       if (path === "session") return reply({ active: !!session });
       check(session, "Please unlock FINMAP again.", 401);
 
+      if (path === "release") {
+        const version = await latestVersion().catch(() => null);
+        check(version, "Could not check GitHub. Try again later.", 503);
+        return reply({ version });
+      }
       if (path === "load")
         return reply(await read(env, "ledger", { rows: [], overrides: {} }));
       if (path === "save")

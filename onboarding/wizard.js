@@ -156,6 +156,24 @@ function start() {
         ? "Keep your current address, ledger and passkey."
         : "I already have a FINMAP address or passkey.",
     ) +
+      (handoff
+        ? ""
+        : option(
+            "upgrade",
+            "download",
+            "mint",
+            "Update existing FINMAP",
+            "Install this release on your current site. Keep the same address and passkey.",
+          )) +
+      (handoff
+        ? ""
+        : option(
+            "recover",
+            "shield-check",
+            "",
+            "Repair & recovery",
+            "Check an interrupted update or return to a working version.",
+          )) +
       option(
         "fresh",
         "cloud",
@@ -167,6 +185,10 @@ function start() {
         "Have a Cloudflare or Plaid account but no FINMAP site? Choose <b>Set up a new site</b>. You can reuse those accounts.",
       ),
   );
+  if (!handoff) {
+    on("upgrade", upgrade);
+    on("recover", recover);
+  }
   on("old", () => {
     existing = true;
     site = initial;
@@ -278,11 +300,75 @@ function download() {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
   $("#download").textContent = "Download again";
 }
+function recover() {
+  view(
+    1,
+    "Repair & recovery",
+    "Keep your existing site and keys. Never use Create to repair a site.",
+    steps(
+      "Check the original address and passkey. If you see a new setup prompt, stop. Keep your original folder and backups.",
+      "Open " +
+        link(cf, "Cloudflare") +
+        " → Workers &amp; Pages → your Worker → Deployments. Compare the active version to the previous ID recorded in the update folder’s hidden .owner-recovery.json.",
+      "If an update broke the site, roll back to a compatible version. Disable shared updates on older versions. Reopen your original address.",
+      "A Worker rollback leaves D1 unchanged. Restore D1 only for confirmed data loss with expert help. Restoring can erase later changes. Read HELP.txt before proceeding.",
+    ) +
+      note(
+        "Never share recovery files, setup codes or account credentials.",
+        "warn",
+      ),
+    start,
+  );
+}
+function upgrade() {
+  view(
+    1,
+    "Update existing FINMAP",
+    "Install the interface and backend together. This release keeps your database and requires no schema changes.",
+    '<div class="chips"><button id="win" aria-pressed="' +
+      windows +
+      '">Windows</button><button id="mac" aria-pressed="' +
+      !windows +
+      '">Mac</button></div>' +
+      steps(
+        "Save open edits. Confirm you can unlock your existing site. Keep your original setup folder and a secure backup. Check the release in " +
+          link(
+            "https://github.com/ValliappanRamanathan-dev/FINMAP-Public/releases/latest",
+            "GitHub Releases",
+          ) +
+          ".",
+        "Install " +
+          link("https://nodejs.org/en/download/", "Node.js 24 LTS") +
+          " with npm if needed. " +
+          '<button class="inline" id="download">Save update ZIP</button> ' +
+          (windows ? "Use Extract All" : "Double-click the ZIP") +
+          " in a new empty folder. Never merge with your original folder.",
+        "Run <b>Update on " +
+          (windows ? "Windows.cmd" : "Mac.command") +
+          "</b>. Sign in to your own Cloudflare account. Verify the exact site and database before typing the UPDATE phrase shown.",
+        "Wait for verification. Keep the recovery file private. Reopen your existing iPhone icon and check your ledger and Connections. No new passkey or bank login is required.",
+      ) +
+      note(
+        "If anything looks unfamiliar, cancel and use Repair &amp; recovery. This updater supports standard FINMAP installations only.",
+        "warn",
+      ),
+    start,
+  );
+  on("download", download);
+  on("win", () => {
+    windows = true;
+    upgrade();
+  });
+  on("mac", () => {
+    windows = false;
+    upgrade();
+  });
+}
 function install() {
   view(
     1,
     "Install your private site",
-    "Choose your laptop. You keep your own database, passkey and bank keys. The FINMAP publisher updates the interface and can change code that sees your displayed data. Install only if you trust the publisher.",
+    "Choose your laptop. You keep your own database, passkey and bank keys. Your site runs the version you install. Review the release before granting Cloudflare access.",
     '<div class="chips"><button id="win" aria-pressed="' +
       windows +
       '">Windows 11</button><button id="mac" aria-pressed="' +

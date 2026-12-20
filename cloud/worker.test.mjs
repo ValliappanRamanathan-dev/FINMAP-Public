@@ -44,6 +44,7 @@ async function post(e, path, data = {}, cookie = "") {
 test("A public visitor cannot access the ledger, start bank linking or claim an account without the setup key", async () => {
   const e = await env();
   for (const path of [
+    "release",
     "save",
     "load",
     "snapshot",
@@ -276,4 +277,40 @@ test("Only signed-in owners can set up Plaid. Credentials never return in status
     (await post(bound, "configure-plaid", settings, cookie)).status,
     409,
   );
+});
+
+test("Upgrading a populated installation preserves the owner, encrypted ledger and bank records", async () => {
+  const e = await env();
+  await e.DB.prepare("INSERT INTO owner VALUES(1,?)")
+    .bind(JSON.stringify({ id: random(), publicKey: random(), counter: 2 }))
+    .run();
+  for (const id of ["ledger", "plaid-config", "bank:example"])
+    await write(e, id, 0, { test: random() });
+  const snapshot = async () =>
+    JSON.stringify(
+      await Promise.all(
+        ["owner", "records"].map((name) =>
+          e.DB.prepare("SELECT * FROM " + name).all(),
+        ),
+      ),
+    );
+  const before = await snapshot();
+  const next = {
+    ...e,
+    SHARED_UPDATES: "on",
+    ASSETS: {
+      fetch: () =>
+        Response.json({ app: "FINMAP", release: "2.0.0-123456789abc" }),
+    },
+  };
+  for (const path of ["/", "/version.json"])
+    assert.equal(
+      (await worker.fetch(new Request(e.SITE + path), next)).status,
+      200,
+    );
+  const options = await (await post(next, "options")).json();
+  assert.equal(options.register, false);
+  assert.equal(await snapshot(), before);
+  for (const id of ["ledger", "plaid-config", "bank:example"])
+    assert.equal((await read(next, id)).rev, 1);
 });

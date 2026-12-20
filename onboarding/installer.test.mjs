@@ -23,7 +23,10 @@ function sandbox(t) {
   mkdirSync(path("node_modules/wrangler/bin"), { recursive: true });
   mkdirSync(path("cloud"));
   copyFileSync(new URL("setup.mjs", import.meta.url), path("setup.mjs"));
-  put("cloud/build.mjs", "");
+  put(
+    "cloud/build.mjs",
+    "import fs from 'node:fs';fs.mkdirSync('dist');fs.writeFileSync('dist/version.json',JSON.stringify({release:'2.0.0-112233445566'}))",
+  );
   put("phone.template", "QR __FINMAP_SITE__");
   put(
     "mock.mjs",
@@ -31,6 +34,20 @@ function sandbox(t) {
     Object.defineProperty(process,'platform',{value:'linux'});
     globalThis.fetch=async url=>{
       if(url.endsWith('/workers/subdomain'))return Response.json({result:{subdomain:'test'}});
+      const scenario=process.env.SCENARIO;
+      const ok=result=>Response.json({success:true,result});
+      if(url.endsWith("/settings"))return ok({bindings:[
+        {name:"ASSETS",type:"assets"},
+        {name:"SITE",type:"plain_text",text:scenario==="update-wrong"?"https://wrong.test":"https://finmap.test.workers.dev"},
+        {name:"DB",type:"d1",id:"11111111-2222-3333-4444-555555555555"},
+        {name:"DATA_KEY",type:scenario==="update-nokey"?"missing":"secret_text"},
+        {name:"SETUP_HASH",type:"secret_text"},
+        {name:"PLAID_SECRET",type:"secret_text"},
+        {name:"PLAID_CLIENT_ID",type:"secret_text"}]});
+      if(url.endsWith("/schedules"))return ok({schedules:[{cron:"17 */6 * * *"}]});
+      if(url.endsWith("/deployments"))return ok({deployments:[{versions:[{version_id:"prior"}]}]});
+      if(url.endsWith("/version.json"))return Response.json({app:"FINMAP",release:"2.0.0-112233445566"});
+      if(url.endsWith('/workers/scripts')&&scenario.startsWith("update"))return ok(scenario==="update-none"?[]:[{id:"finmap"}]);
       if(!url.endsWith('/workers/scripts'))throw Error('unexpected request');
       if(process.env.SCENARIO==='offline')return new Response('',{status:503});
       return Response.json({success:true,result:process.env.SCENARIO==='existing'?[{id:'finmap'}]:[]});
@@ -41,6 +58,14 @@ function sandbox(t) {
     "node_modules/wrangler/bin/wrangler.js",
     `
     const fs=require('node:fs'),args=process.argv.slice(2),out=o=>console.log(JSON.stringify(o));
+    if(process.env.SCENARIO.startsWith("update")) {
+      fs.appendFileSync("calls",args.join(" ")+"\\n");
+      if(args[0]==="d1"&&args[1]==="list"){
+        out([{name:process.env.SCENARIO==="update-other"?"foreign":"finmap-personal",uuid:"11111111-2222-3333-4444-555555555555"}]);process.exit(0);
+      }
+      if(args[0]==="d1"&&args[1]==="time-travel"){out({bookmark:process.env.SCENARIO==="update-nobackup"?null:"saved"});process.exit(0);}
+      if(args[0]==="deploy"&&args[1]==="--keep-vars")process.exit(0);
+    }
     switch(args[0]){
       case 'whoami':
       if(!fs.existsSync('login')){out({loggedIn:false});process.exit(1)}
@@ -63,13 +88,22 @@ function sandbox(t) {
     read,
     path,
     run: (scenario, input = "CREATE\n") =>
-      spawnSync(process.execPath, ["--import", "./mock.mjs", "setup.mjs"], {
-        cwd: dir,
-        encoding: "utf8",
-        input,
-        timeout: 12000,
-        env: { ...process.env, SCENARIO: scenario },
-      }),
+      spawnSync(
+        process.execPath,
+        [
+          "--import",
+          "./mock.mjs",
+          "setup.mjs",
+          ...(scenario.startsWith("update") ? ["--update"] : []),
+        ],
+        {
+          cwd: dir,
+          encoding: "utf8",
+          input,
+          timeout: 12000,
+          env: { ...process.env, SCENARIO: scenario },
+        },
+      ),
   };
 }
 for (const scenario of ["existing", "offline", "cancel"])
@@ -101,3 +135,37 @@ test("New deployment passes only the site to the phone, protects keys and refuse
   assert(!read(".owner-backup.json").includes(receipt.DATA_KEY));
   assert.equal(run("new").status, 1);
 });
+for (const scenario of [
+  "update",
+  "update-wrong",
+  "update-other",
+  "update-nokey",
+  "update-none",
+  "update-nobackup",
+  "update-cancel",
+]) {
+  test("Owner upgrade safeguards • " + scenario, (t) => {
+    const { run, read, path } = sandbox(t);
+    const r = run(
+      scenario,
+      scenario === "update-cancel" ? "CREATE\n" : "UPDATE finmap\n",
+    );
+    assert.equal(
+      r.status,
+      ["update", "update-cancel"].includes(scenario) ? 0 : 1,
+      r.stderr,
+    );
+    assert.doesNotMatch(
+      read("calls"),
+      /d1 (create|execute|delete)|secrets-file|secret put|restore/,
+    );
+    assert(!existsSync(path(".owner-backup.json")));
+    if (scenario === "update") {
+      assert.match(read("calls"), /deploy --keep-vars/);
+      assert.match(read("wrangler.toml"), /database_name = "finmap-personal"/);
+      assert.match(read("wrangler.toml"), /SHARED_UPDATES = "off"/);
+      assert.equal(JSON.parse(read(".owner-recovery.json")).bookmark, "saved");
+      assert.match(r.stdout, /Update verified/);
+    } else assert.doesNotMatch(read("calls"), /deploy/);
+  });
+}

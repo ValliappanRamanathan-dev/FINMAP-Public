@@ -53,17 +53,32 @@ with TemporaryDirectory() as folder, zipfile.ZipFile(archive) as z:
                 'Unexpected installer file')
         check_public(z.read(name))
     for file in ['Install on Mac.command', 'Install on Windows.cmd', 'HELP.txt',
-                 'setup.mjs', 'phone.template', 'cloud/schema.sql', 'cloud/worker.js']:
+                 'Update on Mac.command', 'Update on Windows.cmd', 'setup.mjs', 'phone.template', 'cloud/schema.sql', 'cloud/worker.js']:
         require(z.getinfo('FINMAP/' + file).file_size > 0, 'Missing installation file')
     require(z.getinfo('FINMAP/Install on Mac.command').external_attr >> 16 & 0o100,
             'Mac launcher must be executable')
+    require(z.getinfo('FINMAP/Update on Mac.command').external_attr >> 16 & 0o100,
+            'Mac updater must be executable')
+    for platform in ['Mac.command','Windows.cmd']:
+        launcher=z.read('FINMAP/Update on '+platform)
+        require(b'node setup.mjs --update' in launcher and b'--ignore-scripts' in launcher,
+                'Update launcher must select update mode')
+    require(b'Update existing FINMAP' in html and b'Repair &amp; recovery' in html,
+            'Missing update or recovery instructions')
+    require(not (root/'docs/interface.json').exists(), 'Do not publish executable interface bundles')
     z.extractall(folder)
     app = Path(folder) / 'FINMAP'
     require(json.loads((app / 'package.json').read_text())['version'] == version,
             'Incorrect packaged version')
     for cmd in (['node', '--check', 'setup.mjs'],
-                ['npm', 'ci', '--no-audit', '--no-fund'],
+                ['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'],
                 ['npm', 'test'], ['npm', 'run', 'build']):
         subprocess.run(cmd, cwd=app, check=True)
     require((app / 'dist/index.html').is_file(), 'No app built')
+    if commit:
+        require(json.loads((app/'dist/version.json').read_text())['release']==build,
+                'Installed version differs from setup')
+    for name in ['index.html','app.js','connections.js']:
+        require(not re.search(r'\son[a-z]+="', (app/'dist'/name).read_text()), 'Inline script handler')
+    require("script-src 'self';" in (app/'dist/_headers').read_text(), 'Check app script policy')
 print('Verified generic installer', version)

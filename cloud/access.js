@@ -71,9 +71,90 @@ async function load() {
   if (destination === "return" && bank?.linking) await bankAction("finish");
   panel.replaceChildren();
   root.classList.remove("locked");
+  try {
+    const last = JSON.parse(
+      localStorage.getItem("finmap-last-check") || "null",
+    );
+    if (window.finmapCloud.auto) {
+      if (
+        last?.current !== root.dataset.release ||
+        Date.now() - last.at >= 86400000
+      )
+        window.finmapCloud.checkRelease();
+      else if (
+        last.version !== root.dataset.release &&
+        /^\d+\.\d+\.\d+-[a-f0-9]{12}$/.test(last.version)
+      )
+        window.finmapCloud.notice =
+          "Latest published version · v" + last.version;
+    }
+  } catch {}
   lastActivity = Date.now();
 }
 window.finmapCloud = {
+  get auto() {
+    return localStorage.getItem("finmap-release-check") === "yes";
+  },
+  set auto(enabled) {
+    if (enabled) {
+      localStorage.setItem("finmap-release-check", "yes");
+      this.checkRelease();
+    } else {
+      localStorage.removeItem("finmap-release-check");
+      localStorage.removeItem("finmap-last-check");
+    }
+  },
+  notice: "",
+  async checkRelease() {
+    if (this.checking) return;
+    this.checking = true;
+    const show = (message) => {
+      this.notice = message;
+      const note = $("#release-note");
+      if (note) note.textContent = message;
+    };
+    show("Checking GitHub…");
+    try {
+      const { version } = await api("release");
+      const current = root.dataset.release;
+      const available =
+        version !== current &&
+        version
+          .split("-")[0]
+          .localeCompare(current.split("-")[0], "en", { numeric: true }) >= 0;
+      const msg = available
+        ? "Release v" +
+          version +
+          " is available. Open Files → Software updates on iPhone or Statements on desktop."
+        : "No newer release found.";
+      show(msg);
+      if (this.auto)
+        localStorage.setItem(
+          "finmap-last-check",
+          JSON.stringify({ current, at: Date.now(), version }),
+        );
+      if (
+        available &&
+        !$("#release-note") &&
+        !document.querySelector("#release-banner")
+      ) {
+        const banner = document.createElement("button");
+        banner.id = "release-banner";
+        banner.className = "link";
+        banner.textContent = "Review FINMAP v" + version;
+        banner.onclick = () => {
+          banner.remove();
+          go("Statements");
+        };
+        document.querySelector("main").prepend(banner);
+      }
+    } catch {
+      show("Could not check GitHub. You can still use FINMAP.");
+    } finally {
+      this.checking = false;
+    }
+  },
+
   overrides: () => ({ ...edits }),
   async save(rows, overrides = edits) {
     if (saving) throw Error("Another save is in progress. Try again.");

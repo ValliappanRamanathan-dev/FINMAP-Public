@@ -107,7 +107,7 @@ function render() {
   $("nav").innerHTML = Object.entries(pages)
     .map(
       ([v, i]) =>
-        `<button class="${v === view ? "active" : ""}" onclick="go('${v}')">${icon(i)}<span class="wide">${v}</span><span class="narrow">${mobileNames[v]}</span></button>`,
+        `<button class="${v === view ? "active" : ""}" data-click="page:${v}">${icon(i)}<span class="wide">${v}</span><span class="narrow">${mobileNames[v]}</span></button>`,
     )
     .join("");
   $("#mode").innerHTML =
@@ -122,7 +122,7 @@ function render() {
   $("#switch").textContent =
     testing || demo ? "Open my workspace →" : "View sample data";
   $("header").innerHTML =
-    `<h1>${view}</h1><div class="picker"><button aria-label="Previous month" onclick="month=shift(-1);render()">${icon("chevron-left")}</button><label>${label(month)}<input type="month" value="${month}" onchange="if(this.value){month=this.value;render()}"></label><button aria-label="Next month" onclick="month=shift(1);render()">${icon("chevron-right")}</button></div><button class="primary" onclick="upload()">${icon("upload")}Upload statements</button>`;
+    `<h1>${view}</h1><div class="picker"><button aria-label="Previous month" data-click="shift:-1">${icon("chevron-left")}</button><label>${label(month)}<input type="month" value="${month}" data-change="month"></label><button aria-label="Next month" data-click="shift:1">${icon("chevron-right")}</button></div><button class="primary" data-click="upload">${icon("upload")}Upload statements</button>`;
   const rows = at(month),
     t = totals(rows);
   $("#content").innerHTML =
@@ -130,10 +130,10 @@ function render() {
       ? connections()
       : view === "Overview"
         ? (!demo && !testing && !data().length
-            ? `<article class="welcome"><h2>Start your ledger</h2><p>Connect a bank, upload statements or add transactions by hand.</p>${isCloud ? `<button class="primary" onclick="go('Connections')">${icon("landmark")} Bank connections</button>` : ""}<div class="line"><button class="link" onclick="edit(-1)">${icon("plus")} Add transaction</button><button class="link" onclick="switchMode()">Explore sample data</button></div></article>`
+            ? `<article class="welcome"><h2>Start your ledger</h2><p>Connect a bank, upload statements or add transactions by hand.</p>${isCloud ? `<button class="primary" data-click="page:Connections">${icon("landmark")} Bank connections</button>` : ""}<div class="line"><button class="link" data-click="edit:-1">${icon("plus")} Add transaction</button><button class="link" data-click="switchMode">Explore sample data</button></div></article>`
             : "") +
           cards(t) +
-          `<div class="charts">${flow()}${breakdown(rows)}</div><article><div class="line"><h2>Recent transactions</h2><button class="link" onclick="go('Transactions')">View all ${icon("arrow-up-right")}</button></div>${table(rows, 5)}</article>`
+          `<div class="charts">${flow()}${breakdown(rows)}</div><article><div class="line"><h2>Recent transactions</h2><button class="link" data-click="page:Transactions">View all ${icon("arrow-up-right")}</button></div>${table(rows, 5)}</article>`
         : view === "Statements"
           ? statements()
           : transactions(rows);
@@ -177,7 +177,7 @@ function flow() {
       Math.max(1, ...series.flatMap((r) => [r.income, Math.abs(r.expenses)])) /
         40000,
     ) * 40000;
-  return `<article><div class="line"><h2>Cash flow</h2><small>Last 6 months</small></div><div class="keys">${dot("#7954ed")}Income ${dot("#ff936f")}Expenses</div><div class="plot">${[4, 3, 2, 1, 0].map((i) => `<div class="tick" style="bottom:${i * 25}%"><small>${usd((max * i) / 4)}</small></div>`).join("")}${series.map((r) => `<button onclick="month='${r.m}';render()" title="${label(r.m)} • Income ${usd(r.income)} • Expenses ${usd(r.expenses)}">${["income", "expenses"].map((k) => `<span style="height:${(Math.max(0, r[k]) / max) * 100}%"></span>`).join("")}<small>${label(r.m, true)}</small></button>`).join("")}</div></article>`;
+  return `<article><div class="line"><h2>Cash flow</h2><small>Last 6 months</small></div><div class="keys">${dot("#7954ed")}Income ${dot("#ff936f")}Expenses</div><div class="plot">${[4, 3, 2, 1, 0].map((i) => `<div class="tick" style="bottom:${i * 25}%"><small>${usd((max * i) / 4)}</small></div>`).join("")}${series.map((r) => `<button data-click="month:${r.m}" title="${label(r.m)} • Income ${usd(r.income)} • Expenses ${usd(r.expenses)}">${["income", "expenses"].map((k) => `<span style="height:${(Math.max(0, r[k]) / max) * 100}%"></span>`).join("")}<small>${label(r.m, true)}</small></button>`).join("")}</div></article>`;
 }
 function breakdown(rows) {
   let list = Object.keys(categories)
@@ -201,7 +201,7 @@ function breakdown(rows) {
     start = end;
     return s;
   });
-  return `<article><h2>Spending by category</h2><div class="break"><div class="ring" style="background:conic-gradient(${stops.join(",") || "#eee,#eee"})"><div><small>Spending</small><h2>${usd(sum)}</h2></div></div><div class="legend">${list.map(([k, n]) => `<button onclick="go('Transactions','${k}')">${dot(categories[k][2])}${k}<b>${usd(n)}</b></button>`).join("") || "No spending yet"}</div></div></article>`;
+  return `<article><h2>Spending by category</h2><div class="break"><div class="ring" style="background:conic-gradient(${stops.join(",") || "#eee,#eee"})"><div><small>Spending</small><h2>${usd(sum)}</h2></div></div><div class="legend">${list.map(([k, n]) => `<button data-click="category:${esc(k)}">${dot(categories[k][2])}${k}<b>${usd(n)}</b></button>`).join("") || "No spending yet"}</div></div></article>`;
 }
 function table(rows, limit) {
   return (
@@ -210,7 +210,7 @@ function table(rows, limit) {
       .slice(0, limit)
       .map((r) => {
         const [_, ic, c] = categories[r.cat];
-        return `<button class="row" onclick="edit(${data().indexOf(r)})"><b style="background:${c}22;color:${c}">${icon(ic)}</b><span>${esc(r.name)}</span><small>${new Date(r.date + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })}</small><small>${dot(c)}${r.cat}</small><small>${esc(r.account)}</small><b style="color:${r.cents > 0 ? "#078565" : "inherit"}">${r.cents > 0 ? "+" : ""}${usd(r.cents, true)}</b></button>`;
+        return `<button class="row" data-click="edit:${data().indexOf(r)}"><b style="background:${c}22;color:${c}">${icon(ic)}</b><span>${esc(r.name)}</span><small>${new Date(r.date + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })}</small><small>${dot(c)}${r.cat}</small><small>${esc(r.account)}</small><b style="color:${r.cents > 0 ? "#078565" : "inherit"}">${r.cents > 0 ? "+" : ""}${usd(r.cents, true)}</b></button>`;
       })
       .join("") ||
     "<p>No transactions here yet. Upload a statement or select another month.</p>"
@@ -233,7 +233,7 @@ function selected(rows) {
   );
 }
 function transactions(rows) {
-  return `<article><div class="line"><input aria-label="Search transactions" placeholder="Search name or account" value="${esc(query)}" oninput="query=this.value;refreshList()">${view === "Transactions" ? `<select onchange="filter=this.value;refreshList()"><option value="">All categories</option>${options(filter)}</select>` : view === "Bills" ? "Housing, utilities & subscriptions" : "Excluded from cash flow"}<button class="link" onclick="edit(-1)">+ Add transaction</button></div><div id="list">${listing(rows)}</div></article>`;
+  return `<article><div class="line"><input aria-label="Search transactions" placeholder="Search name or account" value="${esc(query)}" data-input="search">${view === "Transactions" ? `<select data-change="filter"><option value="">All categories</option>${options(filter)}</select>` : view === "Bills" ? "Housing, utilities & subscriptions" : "Excluded from cash flow"}<button class="link" data-click="edit:-1">+ Add transaction</button></div><div id="list">${listing(rows)}</div></article>`;
 }
 function listing(rows) {
   const items = selected(rows);
@@ -250,11 +250,12 @@ function refreshList() {
 }
 function updateSource() {
   if (!isCloud) return "";
-  // The shared release is embedded by the Worker. A local copy loads app.js.
-  const bundled = $('script[src^="app.js"]');
-  const source = bundled ? "Bundled interface" : "Shared interface";
   const release = esc(document.documentElement.dataset.release);
-  return `<p id="update-source"><small>${source} · FINMAP v${release}</small></p>`;
+  return `<h2>Software updates</h2><p id="update-source">Installed on your Cloudflare site · v${release}</p>
+  <p id="release-note" role="status">${esc(window.finmapCloud.notice || "Only you can install an update. Check GitHub for release information.")}</p>
+  <button class="link" data-click="checkRelease">Check for updates</button>
+  <label><input style="width:auto" type="checkbox" ${window.finmapCloud.auto ? "checked" : ""} data-change="auto"> Check daily on this device when I open FINMAP</label>
+  <p><a rel="noopener noreferrer" target="_blank" href="https://github.com/ValliappanRamanathan-dev/FINMAP-Public/releases/latest">Review release on GitHub</a> · Install with FINMAP Setup on Mac or Windows.</p>`;
 }
 function statements() {
   const accounts = [...new Set(at(month).map((r) => r.account))];
@@ -265,9 +266,10 @@ function statements() {
         return `<div class="line source"><b>${esc(a)}</b><small>${rows.length} transactions</small><b>${usd(rows.reduce((n, r) => n + r.cents, 0))}</b></div>`;
       })
       .join("") || "No statements yet."
-  }</article><article><h2>${isCloud ? "Cloud storage" : "Local storage"}</h2><p>${isCloud ? "Saved entries sync to your private ledger. Your original statements stay on this device. Protect your exported CSV, which contains unencrypted data." : "Manual entries and imports live in this browser profile. Clearing site data removes them. Synced transactions also live on this Mac. Save a copy before switching devices."}</p><button class="primary" onclick="download()">Export all transactions</button>${updateSource()}</article>`;
+  }</article><article><h2>${isCloud ? "Cloud storage" : "Local storage"}</h2><p>${isCloud ? "Saved entries sync to your private ledger. Your original statements stay on this device. Protect your exported CSV, which contains unencrypted data." : "Manual entries and imports live in this browser profile. Clearing site data removes them. Synced transactions also live on this Mac. Save a copy before switching devices."}</p><button class="primary" data-click="download">Export all transactions</button>${updateSource()}</article>`;
 }
 function download() {
+  const sheetText = value => /^\s*[=+@-]|^[\t\r\n]/.test(value) ? "'"+value : value;
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
     new Blob(
@@ -275,10 +277,10 @@ function download() {
         Papa.unparse(
           data().map((r) => ({
             Date: r.date,
-            Description: r.name,
+            Description: sheetText(r.name),
             Amount: (r.cents / 100).toFixed(2),
             Category: r.cat,
-            Account: r.account,
+            Account: sheetText(r.account),
           })),
         ),
       ],
@@ -297,7 +299,7 @@ let pending = [],
   editing;
 function modal(title, body) {
   dialog.innerHTML =
-    `<div class="line"><h2>${title}</h2><button aria-label="Close" onclick="dialog.close()">${icon("x")}</button></div>` +
+    `<div class="line"><h2>${title}</h2><button aria-label="Close" data-click="close">${icon("x")}</button></div>` +
     body;
   lucide.createIcons();
   dialog.showModal();
@@ -309,7 +311,7 @@ function upload() {
     );
   modal(
     "Upload statements",
-    `<p>Choose multiple bank and card statements for ${label(month)}. Dates without a year use this period. Files are processed in your browser.</p><label class="drop">${icon("file-up")}Choose or drop files here<small>CSV or text-based PDF · USD · US dates</small><input type="file" multiple accept=".csv,.pdf" onchange="readFiles(this.files)"></label><p id="status">CSV needs date, description and amount or debit/credit columns. Scans and locked PDFs require a CSV export.</p>`,
+    `<p>Choose multiple bank and card statements for ${label(month)}. Dates without a year use this period. Files are processed in your browser.</p><label class="drop">${icon("file-up")}Choose or drop files here<small>CSV or text-based PDF · USD · US dates</small><input type="file" multiple accept=".csv,.pdf" data-change="files"></label><p id="status">CSV needs date, description and amount or debit/credit columns. Scans and locked PDFs require a CSV export.</p>`,
   );
 }
 async function readFiles(files) {
@@ -405,18 +407,18 @@ function review(message) {
  ]
    .map(
      (account, j) =>
-       `<div class="group">Account <input required value="${esc(account)}" onchange="pending.forEach(r=>{if(r.group===${j})r.account=this.value.trim()});duplicates()">${importing ? `<button type="button" onclick="flip(${j})">Reverse signs</button>` : ""}</div><div class="fields labels"><span></span><span>Date</span><span>Description</span><span>Amount ($)</span><span>Category</span></div>` +
+       `<div class="group">Account <input required value="${esc(account)}" data-change="account:${j}">${importing ? `<button type="button" data-click="flip:${j}">Reverse signs</button>` : ""}</div><div class="fields labels"><span></span><span>Date</span><span>Description</span><span>Amount ($)</span><span>Category</span></div>` +
        pending
          .map((r, i) => {
            if (r.account !== account) return "";
            r.group = j;
-           return `<div class="fields" id="r${i}"><input type="checkbox" aria-label="Include" checked ${importing ? "" : "disabled"} onchange="summary()"><input aria-label="Transaction date" type="date" required value="${r.date}" onchange="pending[${i}].date=this.value;duplicates()"><input aria-label="Description" required value="${esc(r.name)}" onchange="pending[${i}].name=this.value.trim();duplicates()"><input aria-label="Amount in dollars" type="number" step=".01" required value="${r.cents / 100}" onchange="pending[${i}].cents=Math.round(this.value*100);duplicates()"><select aria-label="Category" onchange="pending[${i}].cat=this.value;summary()">${options(r.cat)}</select></div>`;
+           return `<div class="fields" id="r${i}"><input type="checkbox" aria-label="Include" checked ${importing ? "" : "disabled"} data-change="summary"><input aria-label="Transaction date" type="date" required value="${r.date}" data-change="date:${i}"><input aria-label="Description" required value="${esc(r.name)}" data-change="name:${i}"><input aria-label="Amount in dollars" type="number" step=".01" required value="${r.cents / 100}" data-change="cents:${i}"><select aria-label="Category" data-change="cat:${i}">${options(r.cat)}</select></div>`;
          })
          .join(""),
    )
    .join(
      "",
-   )}</div><div class="line actions"><small id="summary"></small>${editing !== null && editing >= 0 ? '<button type="button" onclick="removeRow()">Delete</button>' : ""}<button class="primary" id="save">${importing ? "Import selected" : "Save"}</button></div></form>`,
+   )}</div><div class="line actions"><small id="summary"></small>${editing !== null && editing >= 0 ? '<button type="button" data-click="removeRow">Delete</button>' : ""}<button class="primary" id="save">${importing ? "Import selected" : "Save"}</button></div></form>`,
   );
   $("#review").onsubmit = (e) => {
     e.preventDefault();
@@ -512,4 +514,51 @@ async function save(next, importing, m) {
   month = m;
   dialog.close();
   go(importing ? "Overview" : view);
+}
+
+// Data attributes are inert. Only these explicit UI actions can run.
+if (typeof document !== "undefined") {
+  document.addEventListener("click", event => {
+    const button = event.target.closest("button[data-click]");
+    if (!button || button.disabled) return;
+    const [action, value, id] = button.dataset.click.split(":");
+    switch(action) {
+      case "page": if(Object.hasOwn(pages,value)) go(value); break;
+      case "category": go("Transactions",value); break;
+      case "shift": month=shift(Number(value)); render(); break;
+      case "month": if(/^\d{4}-\d{2}$/.test(value)){month=value; render();} break;
+      case "edit": edit(Number(value)); break;
+      case "flip": flip(Number(value)); break;
+      case "switchMode": switchMode(); break;
+      case "upload": upload(); break;
+      case "download": download(); break;
+      case "removeRow": removeRow(); break;
+      case "close": dialog.close(); break;
+      case "lock": window.finmapCloud.lock(); break;
+      case "checkRelease": window.finmapCloud.checkRelease(); break;
+      case "showBankLedger": showBankLedger(); break;
+      case "confirmLink": dialog.close(); bankAction("start",null,false,true); break;
+      case "bank": if(["status","start","sync","finish","remove","cancel-link","fixture"].includes(value)) bankAction(value,id); break;
+    }
+  });
+  document.addEventListener("input",({target})=>{
+    if(target.dataset.input==="search"){query=target.value;refreshList();}
+  });
+  document.addEventListener("change",({target})=>{
+    if(!target.dataset.change)return;
+    const [action,index]=target.dataset.change.split(":");
+    const value=target.value;
+    switch(action){
+      case "month": if(value){month=value;render();} break;
+      case "filter": filter=value;refreshList();break;
+      case "auto": window.finmapCloud.auto=target.checked;break;
+      case "files": readFiles(target.files);break;
+      case "account": pending.forEach(r=>{if(r.group===Number(index))r.account=value.trim()});duplicates();break;
+      case "summary": summary();break;
+      case "date": pending[index].date=value;duplicates();break;
+      case "name": pending[index].name=value.trim();duplicates();break;
+      case "cents": pending[index].cents=Math.round(value*100);duplicates();break;
+      case "cat": pending[index].cat=value;summary();break;
+    }
+  });
 }

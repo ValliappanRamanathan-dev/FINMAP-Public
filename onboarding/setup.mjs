@@ -1,4 +1,4 @@
-/** New, separate single-owner installs only. No access to any existing FINMAP instance. */
+// Updates never run the new-site provisioning path.
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   randomBytes,
@@ -45,7 +45,193 @@ function query(...args) {
     stop("Check your Wrangler login and connection.");
   return data;
 }
+function configure(account, name, site, database, id) {
+  const config = `name = "${name}"
+account_id = "${account.id}"
+main = "cloud/worker.js"
+compatibility_date = "2026-10-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
+keep_vars = true
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = ["/", "/version.json", "/api/*"]
+[vars]
+SITE = "${site}"
+SHARED_UPDATES = "off"
+[[d1_databases]]
+binding = "DB"
+database_name = "${database}"
+database_id = "${id}"
+[triggers]
+crons = ["17 */6 * * *"]
+`;
+  writeFileSync("wrangler.toml", config, { flag: "wx", mode: 0o600 });
+}
+async function upgrade({ account, token, sub, existing, prompt }) {
+  if (existing.length !== 1)
+    stop(
+      "Expected exactly one standard FINMAP site. Check the account and Workers & Pages. No changes made.",
+    );
+  const name = existing[0].id;
+  const site = "https://" + name + "." + sub + ".workers.dev";
+  const get = async (path) => {
+    const r = await fetch(
+      "https://api.cloudflare.com/client/v4/accounts/" + account.id + path,
+      {
+        headers: { Authorization: "Bearer " + token },
+        redirect: "error",
+        signal: AbortSignal.timeout(30000),
+      },
+    );
+    if (!r.ok)
+      stop(
+        "Cloudflare could not verify this installation. Check your permissions.",
+      );
+    const data = await r.json();
+    if (!data.success || !data.result)
+      stop("Cannot verify the original installation.");
+    return data.result;
+  };
+  const base = "/workers/scripts/" + name;
+  async function inspect() {
+    const { bindings } = await get(base + "/settings");
+    const binding = (n, t) =>
+      bindings.find((b) => b.name === n && b.type === t);
+    const id = binding("DB", "d1")?.id;
+    if (
+      binding("SITE", "plain_text")?.text !== site ||
+      !binding("DATA_KEY", "secret_text") ||
+      !binding("SETUP_HASH", "secret_text") ||
+      !binding("ASSETS", "assets") ||
+      !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id) ||
+      bindings.some(
+        (b) =>
+          ![
+            "SITE",
+            "DB",
+            "ASSETS",
+            "DATA_KEY",
+            "SETUP_HASH",
+            "SHARED_UPDATES",
+            "PLAID_CLIENT_ID",
+            "PLAID_SECRET",
+          ].includes(b.name),
+      )
+    )
+      stop(
+        "Unexpected site, keys or bindings. Use a manual review for customized deployments.",
+      );
+    const database = query("d1", "list").find((db) => db.uuid === id)?.name;
+    if (
+      database !== name &&
+      !(name === "finmap" && database === "finmap-personal")
+    )
+      stop("D1 identity mismatch. Stopping.");
+    const { schedules } = await get(base + "/schedules");
+    if (schedules?.length !== 1 || schedules[0].cron !== "17 */6 * * *")
+      stop("Custom schedule detected. Review this site manually.");
+    const versions = (await get(base + "/deployments")).deployments?.[0]
+      ?.versions;
+    if (versions?.length !== 1 || !versions[0].version_id)
+      stop("Cannot identify a single deployed Worker version.");
+    return {
+      id,
+      database,
+      previous: versions[0].version_id,
+      secrets: bindings
+        .filter((b) => b.type === "secret_text")
+        .map((b) => b.name)
+        .sort(),
+    };
+  }
+  const before = await inspect();
+  const { database, id, previous } = before;
+  execFileSync(process.execPath, ["cloud/build.mjs"], { stdio: "inherit" });
+  const { release } = JSON.parse(readFileSync("dist/version.json", "utf8"));
+  console.log(
+    "Update in place to " +
+      release +
+      "\nAccount: " +
+      account.name +
+      "\nSite: " +
+      site +
+      "\nD1: " +
+      database +
+      " …" +
+      id.slice(-6) +
+      "\nNo database or key replacement. Close FINMAP after saving your work.",
+  );
+  if (
+    (
+      await prompt.question(
+        "Verify the exact address. Type UPDATE " + name + " to install: ",
+      )
+    ).trim() !==
+    "UPDATE " + name
+  ) {
+    console.log("Cancelled. No changes made.");
+    return;
+  }
+  if (JSON.stringify(before) !== JSON.stringify(await inspect()))
+    stop("Deployment changed during review. Stop and check Cloudflare.");
+  configure(account, name, site, database, id);
+  const { bookmark } = query("d1", "time-travel", "info", database);
+  if (!bookmark || typeof bookmark !== "string")
+    stop("Cannot confirm a D1 recovery point. Nothing deployed.");
+  writeFileSync(
+    ".owner-recovery.json",
+    JSON.stringify(
+      {
+        site,
+        previous,
+        database,
+        id,
+        bookmark,
+        release,
+        at: new Date().toISOString(),
+      },
+      null,
+      2,
+    ),
+    { flag: "wx", mode: 0o600 },
+  );
+  console.log(
+    "Saved .owner-recovery.json privately. Keep this folder. No database migration is required.",
+  );
+  run(["deploy", "--keep-vars"]);
+  const after = await inspect();
+  if (
+    after.id !== id ||
+    JSON.stringify(after.secrets) !== JSON.stringify(before.secrets)
+  )
+    stop("Review the deployed bindings in Cloudflare immediately.");
+  for (let i = 0; i < 8; i++) {
+    try {
+      const r = await fetch(site + "/version.json", {
+        redirect: "error",
+        cache: "no-store",
+        signal: AbortSignal.timeout(5000),
+      });
+      const v = await r.json();
+      if (r.ok && v.app === "FINMAP" && v.release === release) {
+        console.log(
+          "Update verified. Reopen the same FINMAP icon on iPhone. Check your passkey, ledger and Connections. Do not enroll again.",
+        );
+        return;
+      }
+    } catch {}
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+  }
+  stop(
+    "Deployment sent but version unconfirmed. Check Workers & Pages and HELP.txt. Do not create another site.",
+  );
+}
 async function main() {
+  const update = process.argv[2] === "--update";
+  if (process.argv.length > 2 && !update) stop("Unknown mode.");
   if (parseInt(process.versions.node) < 24)
     stop("Install Node.js 24 LTS first.");
   if (!existsSync(cli)) stop("Run npm ci first.");
@@ -54,7 +240,9 @@ async function main() {
       "This folder is already configured. Do not initialize it again. See HELP.txt.",
     );
   console.log(
-    "FINMAP • New personal installation. Use your own Cloudflare Free account.",
+    update
+      ? "FINMAP • Update an existing site. No new database or keys."
+      : "FINMAP • New personal installation. Use your own Cloudflare Free account.",
   );
   let user = query("whoami");
   if (!user.loggedIn) {
@@ -126,6 +314,14 @@ async function main() {
   const existing = listing.result.filter((s) =>
     /^finmap(?:-[a-z0-9-]+)?$/.test(s.id),
   );
+  if (update) {
+    try {
+      await upgrade({ account, token, sub, existing, prompt });
+    } finally {
+      prompt.close();
+    }
+    return;
+  }
   if (existing.length) {
     console.log(
       "Found a FINMAP Worker. No changes made. Confirm the site in Workers & Pages and choose Use existing site in the wizard.",
@@ -142,7 +338,7 @@ async function main() {
       account.name +
       "\nSite: " +
       site +
-      "\nOne Worker, one D1 database and a six-hour schedule. No paid upgrade request.\nAutomatic interface updates come from FINMAP-Public. The publisher can change code that sees your displayed data. Continue only if you trust this publisher.",
+      "\nOne Worker, one D1 database and a six-hour schedule. No paid upgrade request.\nYour site runs this packaged version. Software changes require an owner deployment. Review the source and trust the release before continuing.",
   );
 
   try {
@@ -164,29 +360,7 @@ async function main() {
     stop(
       "Could not verify the new D1 database. Stop here and check Workers & Pages and D1.",
     );
-  const config = `name = "${name}"
-account_id = "${account.id}"
-main = "cloud/worker.js"
-compatibility_date = "2026-10-01"
-compatibility_flags = ["nodejs_compat"]
-workers_dev = true
-preview_urls = false
-keep_vars = true
-[assets]
-directory = "./dist"
-binding = "ASSETS"
-run_worker_first = ["/", "/version.json", "/api/*"]
-[vars]
-SITE = "${site}"
-SHARED_UPDATES = "on"
-[[d1_databases]]
-binding = "DB"
-database_name = "${name}"
-database_id = "${id}"
-[triggers]
-crons = ["17 */6 * * *"]
-`;
-  writeFileSync("wrangler.toml", config, { flag: "wx", mode: 0o600 });
+  configure(account, name, site, name, id);
   run([
     "d1",
     "execute",
