@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'">
+<title>FINMAP · Setup</title>
+<style>
+@font-face{font-family:Manrope;src:url(data:font/woff2;base64,@@FONT@@) format('woff2');font-weight:200 900}
+*{box-sizing:border-box}
+:root{font:15px/1.55 Manrope,system-ui,sans-serif;color:#232039;--violet:#6339dc;--sub:#646179;--light:#eceaf5;--mint:#81f2ce}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 85% 95%,#e0faf4,transparent 42%),radial-gradient(ellipse at 3% 8%,#e9e1ff,transparent 55%),#f6f6fc;display:grid;align-items:center;padding:36px 5vw}
+main{margin:auto;width:min(100%,1010px);display:grid;grid-template-columns:284px 1fr;background:white;border-radius:27px;box-shadow:0 24px 80px #39246c1c,0 2px 5px #2917530a;overflow:hidden;min-height:650px}
+aside{position:relative;isolation:isolate;overflow:hidden;padding:40px 31px 0;color:#fff;background:linear-gradient(155deg,#201c45 5%,#33226c 66%,#6236dc);display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:11px;font-size:23px;font-weight:850;letter-spacing:-.8px}.brand img{border-radius:12px;width:40px}
+nav{margin-top:52px}.stage{display:flex;align-items:center;gap:16px;color:#c5bedf;position:relative;font-size:15px;font-weight:650;padding:0 0 27px}
+.stage:not(:last-child):before{content:'';position:absolute;left:17px;top:37px;height:23px;border-left:1px solid #ffffff38}
+.stage span,.tile{display:inline-grid;place-items:center;flex:none;border-radius:50%;height:35px;width:35px;border:1px solid #ffffff52;font-size:13px}
+.active,.done{color:white}.active span{background:var(--mint);border-color:transparent;color:#193749;box-shadow:0 0 0 5px #76f6c41c}
+.done span{color:var(--mint);background:#ffffff14;border:0}.done svg{width:17px}
+#art{width:calc(100% + 62px);margin:auto -31px 0;display:block}
+section{display:flex;flex-direction:column;min-width:0;padding:41px 50px 33px}
+header,footer,.row{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+header{font-size:12px;font-weight:800;letter-spacing:1px;color:var(--violet);text-transform:uppercase}
+#page{margin:30px 0 26px;flex:1}
+h1,h2,p{margin:0}h1{font-size:clamp(26px,3vw,34px);line-height:1.23;letter-spacing:-1.35px;font-weight:830;outline:none}
+h2{font-size:17px;margin-bottom:5px}p{color:var(--sub)}.lede{margin:10px 0 25px;max-width:550px}
+button,a,input{font:inherit}button,a{font-weight:740}button{background:none;border:0;cursor:pointer;color:inherit;padding:0}
+a{color:var(--violet);text-underline-offset:3px;overflow-wrap:anywhere}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #8064f9;outline-offset:3px}
+.opt{display:flex;width:100%;text-align:left;align-items:center;gap:17px;border:1.5px solid #dfdcec;border-radius:17px;padding:19px;margin-bottom:13px;transition:.15s;background:white}
+.opt:hover,.opt:focus-visible{border-color:#9069f0;background:#faf9ff;transform:translateY(-1px)}
+.opt strong{display:block;font-size:16px;font-weight:800}.opt small{display:block;font-size:13px;margin-top:4px;line-height:1.5;font-weight:500;color:var(--sub)}
+.tile{height:47px;width:47px;background:#eee8ff;color:var(--violet);border-radius:15px}.tile.mint{background:#d2f9ee;color:#00745d}.tile.peach{background:#ffebdc;color:#b04c1b}
+.opt>svg{margin-left:auto;width:19px;color:#675d84;flex:none}
+footer{border-top:1px solid var(--light);padding-top:21px;font-size:13px}
+.soft,.primary,.back,.inline{display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;line-height:1.4}
+.soft{color:#5a566f;font-size:13px;letter-spacing:0;text-transform:none}.soft svg,.back svg,.inline svg{width:16px;height:16px}
+.primary,.inline{border-radius:12px;padding:13px 21px;color:white;background:var(--violet);font-size:14px;box-shadow:0 4px 9px #5c3cdb21}
+.primary svg{width:18px;height:18px}.primary:hover{background:#5025c5}.primary:disabled{opacity:.5;cursor:default}.back{color:#5d5871}
+.inline{padding:8px 12px;color:var(--violet);font-size:13px;background:#f1edff;box-shadow:none}
+.note{margin-top:20px;border-radius:12px;background:#f5f5fb;font-size:13px;color:#54516a;display:flex;gap:10px;padding:14px 16px;align-items:flex-start}
+.note>svg{width:18px;height:18px;flex:none;margin-top:1px}.note.good{background:#e5faf3;color:#125f52}.note.warn{background:#fff4e8;color:#834516}
+.field{display:block;font-weight:750;font-size:14px;margin:17px 0 6px}
+input[type=url]{width:100%;padding:13px 12px;border-radius:10px;border:1.5px solid #c9c6d9;font-size:14px}
+.check{display:flex;align-items:flex-start;gap:10px;margin-top:18px;font-size:14px;font-weight:660;cursor:pointer}
+input[type=checkbox]{accent-color:var(--violet);width:19px;height:19px;flex:none;margin:2px 0}
+.error{font-size:13px;color:#a02839;margin-top:5px}
+ol{padding:0;list-style:none;counter-reset:item;margin:0}li{display:flex;gap:13px;font-size:14px;margin:15px 0;align-items:flex-start}
+li:before{counter-increment:item;content:counter(item);border-radius:50%;width:24px;height:24px;display:grid;place-items:center;background:#efeaff;font-size:12px;color:var(--violet);font-weight:800;flex:none}
+details{margin-top:18px;color:var(--sub);font-size:13px}summary{cursor:pointer;font-weight:720;color:var(--violet)}details p{margin-top:7px}
+#phone{display:grid;grid-template-columns:180px 1fr;gap:23px;align-items:center}
+#qr{border:1px solid var(--light);border-radius:15px;padding:4px}#qr svg{display:block;width:100%;height:auto}
+.address{display:block;overflow-wrap:anywhere;font-size:13px;font-weight:740;color:var(--violet);margin:9px 0 18px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.chips button{padding:8px 13px;border:1px solid #dad7e7;border-radius:10px;font-size:13px}
+.chips button[aria-pressed=true]{color:var(--violet);background:#f1edff;border-color:var(--violet)}
+code{font-size:13px;overflow-wrap:anywhere;font-weight:700}
+dialog{border:0;max-width:min(92%,480px);border-radius:23px;padding:27px;color:inherit}dialog::backdrop{background:#211c4277}dialog p{font-size:14px;margin:10px 0 17px}dialog .primary{float:right}
+@media(max-width:850px){body{padding:18px}main{grid-template-columns:218px 1fr}aside{padding:30px 22px 0}section{padding:32px}#phone{grid-template-columns:150px 1fr}}
+@media(max-width:690px){body{padding:0;background:white;display:block}main{display:block;box-shadow:none;border-radius:0}aside{padding:18px 22px}nav{margin:18px 0 0;display:flex;justify-content:space-between}.stage{font-size:0;display:block;padding:0;flex:1}.stage:last-child{flex:0}.stage span{width:29px;height:29px}.stage:not(:last-child):before{top:14px;left:35px;right:5px;height:0;border-top:1px solid #ffffff43}#art{display:none}.brand img{width:31px}.brand{font-size:19px}section{padding:23px 21px}.opt{padding:14px;gap:11px}.tile{width:39px;height:39px}.opt strong{font-size:15px}#phone{display:block}#qr{max-width:172px;margin:auto}header{font-size:10px}#page{margin-top:23px}input[type=url]{font-size:16px}footer{gap:15px}}
+</style>
+</head>
+<body>
+<main>
+<aside>
+<div class="brand"><img alt="" src="data:image/png;base64,@@ICON@@">FINMAP</div>
+<nav aria-label="Setup progress"></nav>
+<svg id="art" viewBox="0 0 284 182" aria-hidden="true">
+<defs><linearGradient id="h" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9170ff"/><stop offset="1" stop-color="#5132c3"/></linearGradient></defs>
+<circle cx="199" cy="68" r="43" fill="#ffb38b"/>
+<path fill="#936eff" d="M-12 52Q52 29 125 105T304 64V200H-12Z"/>
+<path fill="url(#h)" d="M-15 115C90 153 124 34 211 81S291 55 307 49V190H-15Z"/>
+<path fill="#4822a6" d="M-15 133C89 89 112 196 206 131S278 104 304 110V200H-15Z"/>
+<path d="M-5 95C84 25 156 183 198 67" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="4 7" stroke-linecap="round"/>
+<path d="M198 80C152 37 189 14 210 27Q237 43 198 80Z" fill="#81f2ce"/><circle cx="198" cy="47" r="9" fill="#312663"/>
+<g fill="#fff"><path d="M88 17l3 10 10 3-10 3-3 10-3-10-10-3 10-3Z"/><path d="M252 80l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/></g>
+</svg>
+</aside>
+<section>
+<header><span id="counter"></span><button class="soft" id="help"><i data-lucide="circle-help"></i>Setup help</button></header>
+<div id="page"><noscript>Open this file in a browser with JavaScript enabled.</noscript></div>
+<footer></footer>
+</section>
+</main>
+<dialog id="info"><h2>How setup works</h2>
+<p>FINMAP runs on Cloudflare. Your computer guides setup and can be off afterwards. Your phone needs an internet connection.</p>
+<p>This local guide uses your selections. It cannot verify your account or read your transactions. It creates QR codes locally. Enter private credentials only on the intended provider’s site.</p>
+<p>If passkey sign-in fails, check that the address matches your original site and that your passkey is available on this device. Reinstalling will not recover an old ledger.</p>
+<p><a href="https://dash.cloudflare.com/" target="_blank" rel="noreferrer">Cloudflare</a> · <a href="https://dashboard.plaid.com/" target="_blank" rel="noreferrer">Plaid</a> · <a href="https://support.apple.com/guide/iphone/sign-in-with-passkeys-iphf538ea8d0/ios" target="_blank" rel="noreferrer">Apple passkeys</a></p>
+<button class="primary" id="close">Got it</button></dialog>
+<script>@@ICONS@@</script>
+<script>@@QRS@@</script>
+<script id="archive" type="application/octet-stream">@@ARCHIVE@@</script>
+<script>@@SCRIPT@@</script>
+</body></html>

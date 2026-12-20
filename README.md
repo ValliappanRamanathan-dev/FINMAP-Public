@@ -1,0 +1,38 @@
+# FINMAP
+
+A single-owner finance app for iPhone and desktop. Track income, spending, transfers and bills in your own Cloudflare account. Review CSV and text-based PDF statements before saving. US bank sync through Plaid is optional.
+
+**[Download FINMAP Setup for Windows or Mac](https://github.com/ValliappanRamanathan-dev/FINMAP-Public/releases/latest/download/FINMAP-Setup.html)** · [Installation help](onboarding/HELP.txt)
+
+## Start here
+
+1. Save the HTML file and open it in your desktop browser. Already using FINMAP? Choose the existing site option and use your exact site address. A Cloudflare or Plaid login alone does not mean you have a site.
+2. For a new site, follow the wizard to create or sign in to Cloudflare. Choose Workers Free, set a workers.dev subdomain and enable two-factor authentication. Install Node.js 24 with npm. The wizard extracts an installation kit for your computer.
+3. Review the installation scripts. Extract the ZIP and run the Mac or Windows launcher. Confirm your Cloudflare account before typing CREATE. Save the one-time setup code privately and secure the installation folder and encrypted key backup. Keep the laptop on until installation finishes.
+4. Scan the address QR code on your iPhone. In Safari, use Share → Add to Home Screen, then open FINMAP and enroll your passkey using the setup code. Keep your address bookmarked. Cloudflare runs the site while your computer is off.
+5. Start with statements or follow the wizard to request Plaid Transactions access. Plaid decides eligibility. Add Production credentials only in your own Worker secrets. Check your plan before connecting. [Plaid Trial](https://support.plaid.com/hc/en-us/articles/39994173227159-What-is-the-Plaid-Trial-plan) counts ten lifetime connections, including duplicates and removed connections. One connection can contain several accounts.
+
+Review imported amounts and avoid overlapping imports. Cloudflare and Plaid have separate limits and terms. This project does not enroll you in a paid plan.
+
+## Who controls what?
+
+| Component | Owner | What it does |
+| --- | --- | --- |
+| Public GitHub Pages site | Publisher | Distributes the interface code and setup instructions. No FINMAP sign-in here. |
+| Cloudflare Worker | You | Serves the app at your address, checks your passkey and runs the API and optional bank sync. |
+| Cloudflare D1 | You | Holds encrypted ledger and bank records, passkey registration and session metadata. Your Worker holds the encryption key. |
+| iPhone | You | Opens your own site and authenticates with a passkey. |
+
+**Only install if you trust the publisher.** Your Worker requests a public code bundle without forwarding your cookies or ledger. The interface runs on your own site and can read and modify information available to your signed-in session. The publisher can change this code. Cloudflare hosts the backend and can process decrypted data. This app has no independent security audit.
+
+## Updates
+
+GitHub Pages builds the interface from `main` in `/docs`. Each successful build gets a release ID from the commit. Your Worker checks the bundle format and uses its packaged interface if the feed is unavailable. FINMAP checks on resume and every five minutes while open. Refresh waits for an idle app. Allow time for publishing and caching.
+
+To disable shared updates, set `SHARED_UPDATES` to `off` in your Worker settings and local wrangler.toml, then reopen your site. This uses your packaged copy. Backend, passkey code, database migrations and new installers are separate releases under owner control. Standalone installations keep their existing update method. Never run new-site setup over an existing installation.
+
+Keep secrets, backups, statements, exports and your configured folder private. Do not put financial or personal information in public issues. See [installation help](onboarding/HELP.txt) for recovery precautions.
+
+## Local development
+
+Use Node.js 24 and Python 3. Run `npm ci`, `npm test`, then `npm run build`. Run `npm run wizard` to create the generic HTML file in onboarding/dist. Build only from clean source. No Cloudflare or Plaid account is needed for these tests.

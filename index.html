@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#f7f7fc" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="FINMAP" />
+    <link rel="apple-touch-icon" href="/touch.png" />
+    <link rel="icon" href="/touch.png" />
+    <link rel="manifest" href="/app.webmanifest" />
+    <title>FINMAP • Personal finance</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="vendor/icons.js"></script>
+    <script defer src="vendor/papa.js"></script>
+    <script defer src="ledger.js"></script>
+    <script defer src="app.js"></script>
+    <script defer src="connections.js"></script>
+  </head>
+  <body>
+    <aside>
+      <div class="brand"><img id="logo" src="/touch.png" alt="" />FINMAP</div>
+      <nav></nav>
+      <button id="lock" aria-label="Lock FINMAP" onclick="finmapCloud.lock()">
+        <i data-lucide="lock-keyhole"></i>
+      </button>
+      <footer>
+        <div id="mode"></div>
+        <button onclick="switchMode()" id="switch"></button>
+      </footer>
+    </aside>
+    <main>
+      <header></header>
+      <section id="content"></section>
+    </main>
+    <dialog></dialog>
+  </body>
+</html>

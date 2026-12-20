@@ -1,0 +1,19 @@
+{
+  "name": "finmap",
+  "version": "1.1.2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node cloud/build.mjs",
+    "test": "node --test cloud/*.test.mjs onboarding/installer.test.mjs",
+    "wizard": "python3 onboarding/build.py"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "13.3.3",
+    "@simplewebauthn/browser": "13.3.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "wrangler": "4.176.0"
+  }
+}

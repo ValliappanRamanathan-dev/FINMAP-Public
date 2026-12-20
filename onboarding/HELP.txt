@@ -1,0 +1,42 @@
+FINMAP • Personal installation
+
+Open the FINMAP Setup wizard for instructions. Keep this extracted folder
+private. Use a trusted computer and your own Cloudflare account on the Free
+plan. Verify your email, enable two-factor authentication, save recovery
+codes and create a workers.dev subdomain. Install Node.js 24 LTS with npm.
+Double-click Install on Windows.cmd or Install on Mac.command. If the OS
+blocks an unsigned script, do not disable the protection. Review the source
+with someone you trust. Alternatively, from Terminal or Command Prompt in
+this folder run npm ci followed by node setup.mjs after reviewing the code.
+
+Only type CREATE after confirming the intended account and plan. Do not
+deploy a second site if you already have an address. The installer checks
+for existing FINMAP Workers using standard FINMAP names. It cannot identify
+custom names or installations on other accounts. Free plans have usage
+limits. You manage your hosting, updates, access and plan.
+
+The setup code appears only in the terminal. Save it in a password manager.
+Keep the encrypted .owner-backup.json file separately and secure the entire
+installation folder. These support technical key recovery. Neither replaces
+a passkey or a transaction export. Never share the code, a configured folder
+or credentials. The QR contains only the address. Open Continue on iPhone.html
+if it does not open automatically. Verify that you can recover your passkey
+before changing phones. FINMAP has no in-app passkey reset.
+
+If login fails before CREATE, check connectivity and try again. To refresh an
+expired Cloudflare developer login, use npx wrangler login --use-keyring in
+this folder after dependencies install. Use npx wrangler logout to remove
+local CLI access when done. Your hosted site stays online.
+
+If setup fails after CREATE, preserve the folder, code and backups and check
+Workers & Pages and D1 in your Cloudflare account for partial resources.
+Do not overwrite keys or start again. Get technical support using redacted
+errors only. Do not remove the original database to troubleshoot sign-in.
+
+Automatic interface updates come from the FINMAP-Public GitHub Pages site.
+Your own Worker fetches public code. Your passkey, ledger and Plaid settings
+stay with your installation. UI code can read or change the displayed data.
+Install only if you trust the publisher. To pause updates, set SHARED_UPDATES
+to off in your Worker settings and in wrangler.toml. Reload the page to use
+the bundled copy. Backend changes require a separate owner deployment.
+This software is for a single owner and has no independent security audit. Verify all imported amounts and protect unencrypted CSV exports.
