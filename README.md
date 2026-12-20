@@ -2,7 +2,9 @@
 
 A single-owner finance app for iPhone and desktop. Track income, spending, transfers and bills in your own Cloudflare account. Review CSV and text-based PDF statements before saving. US bank sync through Plaid is optional.
 
-**[Download FINMAP Setup for Windows or Mac](https://github.com/ValliappanRamanathan-dev/FINMAP-Public/releases/latest/download/FINMAP-Setup.html)** · [Preview screenshots](#sample-data-preview-in-finmap) · [Installation help](onboarding/HELP.txt)
+**[Download the latest FINMAP Setup for Windows or Mac](https://github.com/ValliappanRamanathan-dev/FINMAP-Public/releases/latest/download/FINMAP-Setup.html)** · [Preview screenshots](#sample-data-preview-in-finmap) · [Installation help](onboarding/HELP.txt)
+
+Open **FINMAP-Setup.html** in your desktop browser. The wizard guides you through Cloudflare setup, iPhone passkey sign-in and optional Plaid setup in **Connections**. This link always downloads the [latest published installer](https://github.com/ValliappanRamanathan-dev/FINMAP-Public/releases/latest). GitHub’s **Code → Download ZIP** is for developers who want the source code.
 
 <a id="preview-finmap"></a>
 
