@@ -29,6 +29,12 @@ function categoryFor(r) {
   return (
     {
       INCOME: "Income",
+      MEDICAL: "Healthcare",
+      ENTERTAINMENT: "Entertainment",
+      TRAVEL: "Travel",
+      BANK_FEES: "Bank fees",
+      HOME_IMPROVEMENT: "Home improvement",
+      PERSONAL_CARE: "Personal care",
       TRANSPORTATION: "Transport",
       FOOD_AND_DRINK: "Dining",
       RENT_AND_UTILITIES: "Bills",

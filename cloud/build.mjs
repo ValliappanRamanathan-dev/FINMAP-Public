@@ -12,6 +12,7 @@ import { build } from "esbuild";
 await rm("dist", { recursive: true, force: true });
 await mkdir("dist", { recursive: true });
 for (const f of [
+  "categories.js",
   "docs/app.js",
   "docs/style.css",
   "docs/connections.js",

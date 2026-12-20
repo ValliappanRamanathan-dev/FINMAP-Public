@@ -314,3 +314,54 @@ test("Upgrading a populated installation preserves the owner, encrypted ledger a
   for (const id of ["ledger", "plaid-config", "bank:example"])
     assert.equal((await read(next, id)).rev, 1);
 });
+
+test("Custom categories persist with rows and bank overrides and reject invalid definitions", async () => {
+  const e = await env(),
+    token = random();
+  await e.DB.prepare("INSERT INTO sessions VALUES(?,?,?)")
+    .bind(await hash(token), random(), Date.now() + 60000)
+    .run();
+  const cookie = "__Host-finmap=" + token;
+  const custom = {
+    name: "Art & music",
+    type: "Bill",
+    icon: "music",
+    color: "#008893",
+  };
+  const body = {
+    rows: [
+      {
+        name: "Lesson",
+        account: "Checking",
+        date: "2026-01-01",
+        cents: -500,
+        cat: custom.name,
+      },
+    ],
+    overrides: { "bank:row": custom.name },
+    custom: [custom],
+  };
+  const save = (custom, rev = 0) =>
+    post(e, "save", { ...body, custom, rev }, cookie);
+  assert.equal((await save([custom])).status, 200);
+  assert.deepEqual(
+    (await (await post(e, "load", {}, cookie)).json()).value,
+    body,
+  );
+  for (const change of [
+    { name: "<img>" },
+    { icon: "unknown" },
+    { color: "red" },
+    { type: "Transfers" },
+    { name: "dining" },
+    { name: "constructor" },
+  ])
+    assert.equal((await save([{ ...custom, ...change }], 1)).status, 400);
+  for (const list of [[], [custom, custom], null, Array(101).fill(custom)])
+    assert.equal((await save(list, 1)).status, 400);
+  assert.equal(
+    (await post(e, "save", { rows: [], overrides: {}, rev: 1 }, cookie)).status,
+    409,
+  );
+  assert.deepEqual((await read(e, "ledger")).value, body);
+});

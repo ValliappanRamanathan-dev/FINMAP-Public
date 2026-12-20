@@ -1,47 +1,18 @@
-const categories = {
-  Income: [
-    "payroll|direct dep|salary|interest paid|interest earned|dividend",
-    "banknote",
-    "#18ae88",
-  ],
-  Transfers: [
-    "transfer|xfer|autopay payment|payment thank|payment received|payment to .*card|card payment|card pmt|card pymt|cc payment|epayment|autopay thank|cardmember|online payment|payment - thank|amex epayment|chase credit crd",
-    "repeat-2",
-    "#6993ed",
-  ],
-  Housing: ["\\brent\\b|mortgage|apartment", "house", "#8258ee"],
-  Groceries: [
-    "market|trader joe|whole foods|kroger|costco|grocery|aldi|safeway",
-    "shopping-basket",
-    "#ff916b",
-  ],
-  Dining: [
-    "coffee|restaurant|cafe|pizza|doordash|starbucks|chipotle|grill|uber eats",
-    "utensils",
-    "#ff68a3",
-  ],
-  Shopping: [
-    "amazon|amzn|target|walmart|nike|store|etsy",
-    "shopping-bag",
-    "#ecae27",
-  ],
-  Transport: [
-    "uber|lyft|transit|fuel|shell|parking|metro|exxon",
-    "car",
-    "#289fd6",
-  ],
-  Bills: [
-    "utility|utilities|electric|insurance|comcast|internet|water|verizon|at&t|t-mobile|phone|energy",
-    "receipt",
-    "#25bba4",
-  ],
-  Subscriptions: [
-    "netflix|spotify|hulu|disney|apple.com/bill|membership|youtube",
-    "tv",
-    "#ad70cf",
-  ],
-  Other: ["", "shapes", "#9295af"],
-};
+let customCategories = [];
+const categories = Object.assign(Object.create(null), FinmapCatalog.defaults);
+function loadCategories(list = []) {
+  const issue = FinmapCatalog.validate(list);
+  if (issue) throw Error(issue);
+  for (const { name } of customCategories) delete categories[name];
+  for (const { name, icon, color, type } of list)
+    categories[name] = ["", icon, color, type];
+  customCategories = list;
+}
+function categoryType(name) {
+  if (name === "Income" || name === "Transfers") return name;
+  if (["Bills", "Housing", "Subscriptions"].includes(name)) return "Bill";
+  return categories[name]?.[3] || "Expense";
+}
 function classify(name, cents) {
   for (const [key, [pattern]] of Object.entries(categories)) {
     if (
@@ -192,7 +163,7 @@ function totals(rows) {
   let income = 0,
     expenses = 0;
   for (const r of rows) {
-    if (r.cat === "Income") income += r.cents;
+    if (categoryType(r.cat) === "Income") income += r.cents;
     else if (r.cat !== "Transfers") expenses -= r.cents;
   }
   return { income, expenses, savings: income - expenses };

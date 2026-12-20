@@ -51,6 +51,7 @@ function gate(setup = false, message = "") {
 async function load() {
   const payload = await api("load");
   rev = payload.rev;
+  loadCategories(payload.value.custom);
   own = payload.value.rows;
   edits = payload.value.overrides;
   demo = false;
@@ -156,11 +157,11 @@ window.finmapCloud = {
   },
 
   overrides: () => ({ ...edits }),
-  async save(rows, overrides = edits) {
+  async save(rows, overrides = edits, custom = customCategories) {
     if (saving) throw Error("Another save is in progress. Try again.");
     saving = true;
     try {
-      const saved = await api("save", { rev, rows, overrides });
+      const saved = await api("save", { rev, rows, overrides, custom });
       rev = saved.rev;
       edits = overrides;
     } finally {
@@ -170,6 +171,7 @@ window.finmapCloud = {
   async lock() {
     locking = true;
     root.classList.add("locked");
+    document.querySelector("#category-panel")?.close();
     dialog.close();
     gate(false, "Locked");
     try {
@@ -216,7 +218,7 @@ watchRelease(root.dataset.release, () =>
   canReload({
     hidden: document.hidden,
     saving,
-    dialog: dialog.open,
+    dialog: !!document.querySelector("dialog[open]"),
     auth: authBusy || locking,
     pairing: !!code || !!$("#setup"),
     bankBusy: busy,

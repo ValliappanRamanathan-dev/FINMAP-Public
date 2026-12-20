@@ -35,6 +35,17 @@ Explore the iPhone and desktop layouts with sample data. Select a screenshot to 
 
 Review imported amounts and avoid overlapping imports. Cloudflare and Plaid have separate limits and terms. This project does not enroll you in a paid plan.
 
+### Choose your categories
+
+[Preview the category editor on iPhone](docs/screenshots/categories.png)
+
+In **Home → Spending by category** or **Activity** (Transactions on desktop), select **Categories → New category**. Enter a name, choose Expense, Bill or Income, pick an icon and color, then save. You can also choose **＋ New category** in the category list while reviewing a statement or editing a manual or bank transaction.
+
+- Bills appear in spending and the Bills view. Income adds to earnings. Keep using Transfers for internal moves and credit card payments.
+- Each installation includes 24 categories. You can add up to 100 of your own. Choose from 54 icons and 10 colors. Your choices are saved with your encrypted ledger on your own Cloudflare site. A CSV export contains names only.
+- Select one of your categories to edit it. Once assigned, its name and type are locked to preserve your reports. You can change its icon and color. Reassign its transactions before deleting it.
+- New automatic suggestions may change the display of bank transactions without manual overrides. Existing overrides and saved statement categories stay as entered.
+
 ### Two QR codes
 
 The setup wizard’s code opens your site on iPhone. A QR after choosing Unlock on a computer lets your phone sign in on that computer. For a stalled connection, enable Bluetooth on both devices, hold them nearby and scan a fresh code. To sign in on iPhone, open your FINMAP address in Safari.

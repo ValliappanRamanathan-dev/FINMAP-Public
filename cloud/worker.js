@@ -1,3 +1,4 @@
+import "../categories.js";
 import { interfaceResponse, latestVersion } from "./interface.js";
 import { auth, cookies, getSession } from "./auth.js";
 import { plaidSetup } from "./plaid-setup.js";
@@ -12,19 +13,14 @@ const reply = (data, status = 200, headers = {}) =>
       ...headers,
     },
   });
-const categories = new Set([
-  "Income",
-  "Transfers",
-  "Housing",
-  "Groceries",
-  "Dining",
-  "Shopping",
-  "Transport",
-  "Bills",
-  "Subscriptions",
-  "Other",
-]);
 function ledger(body) {
+  const custom = body.custom === undefined ? [] : body.custom;
+  const issue = FinmapCatalog.validate(custom);
+  check(!issue, issue, 400);
+  const categories = new Set([
+    ...Object.keys(FinmapCatalog.defaults),
+    ...custom.map((c) => c.name),
+  ]);
   check(
     Array.isArray(body.rows) &&
       body.overrides &&
@@ -51,7 +47,11 @@ function ledger(body) {
     "Invalid category",
     400,
   );
-  return { rows, overrides: body.overrides };
+  return {
+    rows,
+    overrides: body.overrides,
+    ...(custom.length ? { custom } : {}),
+  };
 }
 export default {
   async fetch(req, env) {
@@ -113,10 +113,17 @@ export default {
       }
       if (path === "load")
         return reply(await read(env, "ledger", { rows: [], overrides: {} }));
-      if (path === "save")
+      if (path === "save") {
+        // A tab open before this release cannot erase newer category definitions.
+        if (
+          body.custom === undefined &&
+          (await read(env, "ledger"))?.value?.custom?.length
+        )
+          check(false, "Reload FINMAP to keep your custom categories.", 409);
         return reply({
           rev: await write(env, "ledger", body.rev, ledger(body)),
         });
+      }
       const configured = await withPlaid(env);
       if (path === "configure-plaid")
         return reply(await configurePlaid(configured, body));

@@ -36,3 +36,38 @@ test("No misleading count during setup and no live warning in Sandbox", () => {
   assert.match(html, /10 lifetime connections/);
   assert.doesNotMatch(html, /links in this workspace/);
 });
+
+test("Catalogue covers statement suggestions, custom financial types and bank overrides", () => {
+  const folder = new URL("../docs/", import.meta.url);
+  const source = ["ledger.js", "connections.js"]
+    .map((file) => readFileSync(new URL(file, folder), "utf8"))
+    .join("\n");
+  const catalog = readFileSync(
+    new URL("../categories.js", import.meta.url),
+    "utf8",
+  );
+  const run = (code) =>
+    runInNewContext(catalog + "\n" + source + "\n" + code, {
+      isCloud: true,
+      finmapCloud: { overrides: () => ({ manual: "Tutoring" }) },
+    });
+  assert.equal(run("Object.keys(categories).length"), 24);
+  assert.equal(run('classify("Local Pharmacy",-1100)'), "Healthcare");
+  assert.equal(
+    run('categoryFor({name:"Delta",primary:"TRAVEL",cents:-50})'),
+    "Travel",
+  );
+  assert.equal(
+    run('categoryFor({name:"Delta",primary:"TRANSFER_OUT",cents:-50})'),
+    "Transfers",
+  );
+  assert.equal(
+    run(`
+   loadCategories([{name:"Tutoring",icon:"tag",color:"#7044ea",type:"Income"}]);
+   bank={env:"sandbox"};const sandboxRowsTest=[{pid:"manual",name:"Test",cents:200}];let sandboxRows;
+   reconcile(sandboxRowsTest);
+   totals([...sandboxRows,{cat:"Travel",cents:-50},{cat:"Transfers",cents:300}]).savings
+ `),
+    150,
+  );
+});

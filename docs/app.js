@@ -17,6 +17,8 @@ const today = new Date(),
   now =
     today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0");
 const isCloud = document.documentElement.hasAttribute("data-cloud");
+if (!isCloud)
+  loadCategories(JSON.parse(localStorage.getItem("finmapCategories") || "[]"));
 if (!isCloud && !localStorage.finmap1 && localStorage.bloom1)
   localStorage.finmap1 = localStorage.bloom1;
 let own = isCloud ? [] : JSON.parse(localStorage.finmap1 || "[]"),
@@ -102,7 +104,14 @@ function switchMode() {
         .pop() || now;
   go("Overview");
 }
-const mobileNames = { Overview: "Home", Transactions: "Activity", Bills: "Bills", Transfers: "Moves", Statements: "Files", Connections: "Connections" };
+const mobileNames = {
+  Overview: "Home",
+  Transactions: "Activity",
+  Bills: "Bills",
+  Transfers: "Moves",
+  Statements: "Files",
+  Connections: "Connections",
+};
 function render() {
   $("nav").innerHTML = Object.entries(pages)
     .map(
@@ -181,7 +190,7 @@ function flow() {
 }
 function breakdown(rows) {
   let list = Object.keys(categories)
-    .slice(2)
+    .filter((k) => !["Income", "Transfers"].includes(categoryType(k)))
     .map((k) => [k, totals(rows.filter((r) => r.cat === k)).expenses])
     .filter((r) => r[1] > 0)
     .sort((a, b) => b[1] - a[1]);
@@ -201,7 +210,7 @@ function breakdown(rows) {
     start = end;
     return s;
   });
-  return `<article><h2>Spending by category</h2><div class="break"><div class="ring" style="background:conic-gradient(${stops.join(",") || "#eee,#eee"})"><div><small>Spending</small><h2>${usd(sum)}</h2></div></div><div class="legend">${list.map(([k, n]) => `<button data-click="category:${esc(k)}">${dot(categories[k][2])}${k}<b>${usd(n)}</b></button>`).join("") || "No spending yet"}</div></div></article>`;
+  return `<article><div class="line"><h2>Spending by category</h2><button class="link" data-click="categories">${icon("tags")} Categories</button></div><div class="break"><div class="ring" style="background:conic-gradient(${stops.join(",") || "#eee,#eee"})"><div><small>Spending</small><h2>${usd(sum)}</h2></div></div><div class="legend">${list.map(([k, n]) => `<button data-click="category:${esc(k)}"><span style="color:${categories[k][2]}">${icon(categories[k][1])}</span>${esc(k)}<b>${usd(n)}</b></button>`).join("") || "No spending yet"}</div></div></article>`;
 }
 function table(rows, limit) {
   return (
@@ -209,23 +218,32 @@ function table(rows, limit) {
       .sort((a, b) => b.date.localeCompare(a.date))
       .slice(0, limit)
       .map((r) => {
-        const [_, ic, c] = categories[r.cat];
-        return `<button class="row" data-click="edit:${data().indexOf(r)}"><b style="background:${c}22;color:${c}">${icon(ic)}</b><span>${esc(r.name)}</span><small>${new Date(r.date + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })}</small><small>${dot(c)}${r.cat}</small><small>${esc(r.account)}</small><b style="color:${r.cents > 0 ? "#078565" : "inherit"}">${r.cents > 0 ? "+" : ""}${usd(r.cents, true)}</b></button>`;
+        const [_, ic, c] = categories[r.cat] || categories.Other;
+        return `<button class="row" data-click="edit:${data().indexOf(r)}"><b style="background:${c}22;color:${c}">${icon(ic)}</b><span>${esc(r.name)}</span><small>${new Date(r.date + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })}</small><small>${dot(c)}${esc(r.cat)}</small><small>${esc(r.account)}</small><b style="color:${r.cents > 0 ? "#078565" : "inherit"}">${r.cents > 0 ? "+" : ""}${usd(r.cents, true)}</b></button>`;
       })
       .join("") ||
     "<p>No transactions here yet. Upload a statement or select another month.</p>"
   );
 }
-function options(cat) {
-  return Object.keys(categories)
-    .map((c) => `<option ${c === cat ? "selected" : ""}>${c}</option>`)
-    .join("");
+function options(cat, allowCreate = true) {
+  const group = (label, names) =>
+    names.length
+      ? `<optgroup label="${label}">${names.map((c) => `<option ${c === cat ? "selected" : ""}>${esc(c)}</option>`).join("")}</optgroup>`
+      : "";
+  return (
+    (allowCreate ? '<option value="+">＋ New category…</option>' : "") +
+    group(
+      "My categories",
+      customCategories.map((c) => c.name),
+    ) +
+    group("FINMAP", Object.keys(FinmapCatalog.defaults))
+  );
 }
 function selected(rows) {
   return rows.filter(
     (r) =>
       (view === "Bills"
-        ? ["Housing", "Bills", "Subscriptions"].includes(r.cat)
+        ? categoryType(r.cat) === "Bill"
         : view === "Transfers"
           ? r.cat === "Transfers"
           : !filter || filter === r.cat) &&
@@ -233,7 +251,7 @@ function selected(rows) {
   );
 }
 function transactions(rows) {
-  return `<article><div class="line"><input aria-label="Search transactions" placeholder="Search name or account" value="${esc(query)}" data-input="search">${view === "Transactions" ? `<select data-change="filter"><option value="">All categories</option>${options(filter)}</select>` : view === "Bills" ? "Housing, utilities & subscriptions" : "Excluded from cash flow"}<button class="link" data-click="edit:-1">+ Add transaction</button></div><div id="list">${listing(rows)}</div></article>`;
+  return `<article><div class="line"><input aria-label="Search transactions" placeholder="Search name or account" value="${esc(query)}" data-input="search">${view === "Transactions" ? `<button class="link" data-click="categories">${icon("tags")} Categories</button><select aria-label="Filter categories" data-change="filter"><option value="">All categories</option>${options(filter, false)}</select>` : view === "Bills" ? "Housing, subscriptions & bills" : "Excluded from cash flow"}<button class="link" data-click="edit:-1">+ Add transaction</button></div><div id="list">${listing(rows)}</div></article>`;
 }
 function listing(rows) {
   const items = selected(rows);
@@ -269,7 +287,8 @@ function statements() {
   }</article><article><h2>${isCloud ? "Cloud storage" : "Local storage"}</h2><p>${isCloud ? "Saved entries sync to your private ledger. Your original statements stay on this device. Protect your exported CSV, which contains unencrypted data." : "Manual entries and imports live in this browser profile. Clearing site data removes them. Synced transactions also live on this Mac. Save a copy before switching devices."}</p><button class="primary" data-click="download">Export all transactions</button>${updateSource()}</article>`;
 }
 function download() {
-  const sheetText = value => /^\s*[=+@-]|^[\t\r\n]/.test(value) ? "'"+value : value;
+  const sheetText = (value) =>
+    /^\s*[=+@-]|^[\t\r\n]/.test(value) ? "'" + value : value;
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
     new Blob(
@@ -279,7 +298,7 @@ function download() {
             Date: r.date,
             Description: sheetText(r.name),
             Amount: (r.cents / 100).toFixed(2),
-            Category: r.cat,
+            Category: sheetText(r.cat),
             Account: sheetText(r.account),
           })),
         ),
@@ -518,47 +537,324 @@ async function save(next, importing, m) {
 
 // Data attributes are inert. Only these explicit UI actions can run.
 if (typeof document !== "undefined") {
-  document.addEventListener("click", event => {
+  document.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-click]");
     if (!button || button.disabled) return;
     const [action, value, id] = button.dataset.click.split(":");
-    switch(action) {
-      case "page": if(Object.hasOwn(pages,value)) go(value); break;
-      case "category": go("Transactions",value); break;
-      case "shift": month=shift(Number(value)); render(); break;
-      case "month": if(/^\d{4}-\d{2}$/.test(value)){month=value; render();} break;
-      case "edit": edit(Number(value)); break;
-      case "flip": flip(Number(value)); break;
-      case "switchMode": switchMode(); break;
-      case "upload": upload(); break;
-      case "download": download(); break;
-      case "removeRow": removeRow(); break;
-      case "close": dialog.close(); break;
-      case "lock": window.finmapCloud.lock(); break;
-      case "checkRelease": window.finmapCloud.checkRelease(); break;
-      case "showBankLedger": showBankLedger(); break;
-      case "confirmLink": dialog.close(); bankAction("start",null,false,true); break;
-      case "bank": if(["status","start","sync","finish","remove","cancel-link","fixture"].includes(value)) bankAction(value,id); break;
+    switch (action) {
+      case "categories":
+        openCategories();
+        break;
+      case "page":
+        if (Object.hasOwn(pages, value)) go(value);
+        break;
+      case "category":
+        go("Transactions", value);
+        break;
+      case "shift":
+        month = shift(Number(value));
+        render();
+        break;
+      case "month":
+        if (/^\d{4}-\d{2}$/.test(value)) {
+          month = value;
+          render();
+        }
+        break;
+      case "edit":
+        edit(Number(value));
+        break;
+      case "flip":
+        flip(Number(value));
+        break;
+      case "switchMode":
+        switchMode();
+        break;
+      case "upload":
+        upload();
+        break;
+      case "download":
+        download();
+        break;
+      case "removeRow":
+        removeRow();
+        break;
+      case "close":
+        dialog.close();
+        break;
+      case "lock":
+        window.finmapCloud.lock();
+        break;
+      case "checkRelease":
+        window.finmapCloud.checkRelease();
+        break;
+      case "showBankLedger":
+        showBankLedger();
+        break;
+      case "confirmLink":
+        dialog.close();
+        bankAction("start", null, false, true);
+        break;
+      case "bank":
+        if (
+          [
+            "status",
+            "start",
+            "sync",
+            "finish",
+            "remove",
+            "cancel-link",
+            "fixture",
+          ].includes(value)
+        )
+          bankAction(value, id);
+        break;
     }
   });
-  document.addEventListener("input",({target})=>{
-    if(target.dataset.input==="search"){query=target.value;refreshList();}
-  });
-  document.addEventListener("change",({target})=>{
-    if(!target.dataset.change)return;
-    const [action,index]=target.dataset.change.split(":");
-    const value=target.value;
-    switch(action){
-      case "month": if(value){month=value;render();} break;
-      case "filter": filter=value;refreshList();break;
-      case "auto": window.finmapCloud.auto=target.checked;break;
-      case "files": readFiles(target.files);break;
-      case "account": pending.forEach(r=>{if(r.group===Number(index))r.account=value.trim()});duplicates();break;
-      case "summary": summary();break;
-      case "date": pending[index].date=value;duplicates();break;
-      case "name": pending[index].name=value.trim();duplicates();break;
-      case "cents": pending[index].cents=Math.round(value*100);duplicates();break;
-      case "cat": pending[index].cat=value;summary();break;
+  document.addEventListener("input", ({ target }) => {
+    if (target.dataset.input === "search") {
+      query = target.value;
+      refreshList();
     }
   });
+  document.addEventListener("change", ({ target }) => {
+    if (
+      (target.id === "bankCat" || target.dataset.change?.startsWith("cat:")) &&
+      target.value === "+"
+    ) {
+      target.value =
+        target.id === "bankCat"
+          ? target.querySelector("option[selected]").value
+          : pending[target.dataset.change.split(":")[1]].cat;
+      openCategories(target);
+      return;
+    }
+    if (!target.dataset.change) return;
+    const [action, index] = target.dataset.change.split(":");
+    const value = target.value;
+    switch (action) {
+      case "month":
+        if (value) {
+          month = value;
+          render();
+        }
+        break;
+      case "filter":
+        filter = value;
+        refreshList();
+        break;
+      case "auto":
+        window.finmapCloud.auto = target.checked;
+        break;
+      case "files":
+        readFiles(target.files);
+        break;
+      case "account":
+        pending.forEach((r) => {
+          if (r.group === Number(index)) r.account = value.trim();
+        });
+        duplicates();
+        break;
+      case "summary":
+        summary();
+        break;
+      case "date":
+        pending[index].date = value;
+        duplicates();
+        break;
+      case "name":
+        pending[index].name = value.trim();
+        duplicates();
+        break;
+      case "cents":
+        pending[index].cents = Math.round(value * 100);
+        duplicates();
+        break;
+      case "cat":
+        pending[index].cat = value;
+        summary();
+        break;
+    }
+  });
+}
+
+// A second native dialog lets the user create a category without losing an import draft.
+function openCategories(target = null) {
+  const panel = document.createElement("dialog");
+  panel.id = "category-panel";
+  panel.setAttribute("aria-labelledby", "category-title");
+  panel.onclose = () => panel.remove();
+  document.body.append(panel);
+  const badge = ([, symbol, color]) =>
+    `<span class="cat-badge" style="background:${color}18;color:${color}">${icon(symbol)}</span>`;
+  function show(title, content) {
+    panel.innerHTML =
+      `<div class="line"><h2 id="category-title">${title}</h2><button type="button" aria-label="Close categories" id="cat-close">${icon("x")}</button></div>` +
+      content;
+    panel.querySelector("#cat-close").onclick = () => panel.close();
+    lucide.createIcons();
+    if (!panel.open) panel.showModal();
+    panel.scrollTop = 0;
+  }
+  function list() {
+    show(
+      "Categories",
+      `<button class="primary" id="cat-add">${icon("plus")} New category</button>
+   ${customCategories.length ? `<h3>My categories</h3>${customCategories.map(({ name, type }, index) => `<button class="cat-item" data-index="${index}">${badge(categories[name])}<span>${esc(name)}<small>${type}</small></span>${icon("pencil")}</button>`).join("")}` : "<p>Choose a name, icon and color for a new expense, bill or income category.</p>"}
+   <h3>Included with FINMAP</h3><div class="cat-catalog">${Object.entries(
+     FinmapCatalog.defaults,
+   )
+     .map(([name, c]) => `<div>${badge(c)}${esc(name)}</div>`)
+     .join("")}</div>`,
+    );
+    $("#cat-add").onclick = () => editor();
+    panel
+      .querySelectorAll("[data-index]")
+      .forEach((b) => (b.onclick = () => editor(Number(b.dataset.index))));
+  }
+  function editor(index = -1) {
+    const old = customCategories[index];
+    const draft = old
+      ? { ...old }
+      : {
+          name: "",
+          icon: "tag",
+          color: FinmapCatalog.colors[customCategories.length % 10],
+          type: view === "Bills" ? "Bill" : "Expense",
+        };
+    const inUse =
+      old &&
+      ([...own, ...sample, ...bankRows, ...sandboxRows].some(
+        (r) => r.cat === old.name,
+      ) ||
+        (isCloud
+          ? Object.values(finmapCloud.overrides()).includes(old.name)
+          : ["production", "sandbox"].some((env) =>
+              Object.values(
+                JSON.parse(
+                  localStorage["finmapCats-" + env] ||
+                    localStorage["bloomCats-" + env] ||
+                    "{}",
+                ),
+              ).includes(old.name),
+            )));
+    const colorNames = [
+      "Violet",
+      "Orchid",
+      "Rose",
+      "Coral",
+      "Amber",
+      "Green",
+      "Teal",
+      "Blue",
+      "Indigo",
+      "Slate",
+    ];
+    show(
+      old ? "Edit category" : "New category",
+      `<form id="cat-form">
+     <div class="cat-preview"><span id="cat-preview-icon"></span><label>Name<input required autocomplete="off" id="cat-name" placeholder="Weekend hikes" maxlength="32" value="${esc(draft.name)}" ${inUse ? "readonly" : ""}></label></div>
+     <div class="cat-types">${["Expense", "Bill", "Income"].map((t) => `<button type="button" data-type="${t}" ${inUse ? "disabled" : ""}>${t}</button>`).join("")}</div>
+     <small id="cat-explain"></small>
+     <h3>Color</h3><div class="cat-colors">${FinmapCatalog.colors.map((c, i) => `<button type="button" aria-label="${colorNames[i]}" style="--shade:${c}" data-color="${c}"></button>`).join("")}</div>
+     <h3>Icon</h3><div class="cat-icons">${FinmapCatalog.icons.map((i) => `<button type="button" aria-label="${i.replaceAll("-", " ")}" data-icon="${i}">${icon(i)}</button>`).join("")}</div>
+     <p role="alert" id="cat-error"></p><div class="line"><button class="link" id="cat-back" type="button">Cancel</button>${old && !inUse ? '<button type="button" class="link" id="cat-delete">Delete</button>' : ""}<button class="primary" id="cat-submit">Save category</button></div>
+   </form>`,
+    );
+    const paint = () => {
+      for (const key of ["type", "icon", "color"])
+        panel
+          .querySelectorAll("button[data-" + key + "]")
+          .forEach((b) =>
+            b.setAttribute(
+              "aria-pressed",
+              String(b.dataset[key] === draft[key]),
+            ),
+          );
+      $("#cat-preview-icon").innerHTML = badge(["", draft.icon, draft.color]);
+      panel.style.setProperty("--chosen", draft.color);
+      $("#cat-explain").textContent = inUse
+        ? "In use. You can change the color and icon without changing past totals."
+        : {
+            Bill: "Counts as spending and appears under Bills.",
+            Income: "Counts toward income. Use positive amounts for deposits.",
+            Expense:
+              "Counts toward spending. Use negative amounts for purchases.",
+          }[draft.type];
+      lucide.createIcons();
+    };
+    for (const key of ["type", "icon", "color"])
+      panel.querySelectorAll("button[data-" + key + "]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            draft[key] = b.dataset[key];
+            paint();
+          }),
+      );
+    paint();
+    $("#cat-name").oninput = () => {
+      $("#cat-error").textContent = "";
+    };
+    if (old)
+      panel
+        .querySelector('.cat-icons [aria-pressed="true"]')
+        .scrollIntoView({ block: "nearest" });
+    $("#cat-back").onclick = () => (target ? panel.close() : list());
+    const commit = async (remove = false) => {
+      draft.name = $("#cat-name")
+        .value.normalize("NFC")
+        .trim()
+        .replace(/ +/g, " ");
+      const next = [...customCategories];
+      if (remove) next.splice(index, 1);
+      else if (old) next[index] = draft;
+      else next.push(draft);
+      const error = FinmapCatalog.validate(next);
+      if (error) {
+        $("#cat-error").textContent = error;
+        return;
+      }
+      const form = $("#cat-form");
+      if (form.ariaBusy === "true") return;
+      form.ariaBusy = "true";
+      const controls = [
+        ...panel.querySelectorAll("input:not(:disabled),button:not(:disabled)"),
+      ];
+      controls.forEach((b) => (b.disabled = true));
+      try {
+        if (isCloud) await finmapCloud.save(own, undefined, next);
+        else localStorage.setItem("finmapCategories", JSON.stringify(next));
+      } catch (e) {
+        controls.forEach((b) => (b.disabled = false));
+        form.ariaBusy = "false";
+        form.querySelector("#cat-error").textContent = e.message;
+        return;
+      }
+      loadCategories(next);
+      if (old && filter === old.name) filter = remove ? "" : draft.name;
+      if (target) {
+        for (const select of dialog.querySelectorAll(
+          "select[data-change^='cat:'],#bankCat",
+        ))
+          select.innerHTML = options(
+            select === target ? draft.name : select.value,
+          );
+        target.dispatchEvent(new Event("change", { bubbles: true }));
+        panel.close();
+      } else {
+        render();
+        if (panel.open) list();
+      }
+    };
+    $("#cat-form").onsubmit = (e) => {
+      e.preventDefault();
+      commit();
+    };
+    if ($("#cat-delete"))
+      $("#cat-delete").onclick = () => {
+        if (confirm("Delete this unused category?")) commit(true);
+      };
+  }
+  if (target) editor();
+  else list();
 }

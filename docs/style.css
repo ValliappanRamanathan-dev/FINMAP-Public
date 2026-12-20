@@ -965,3 +965,47 @@ html:not(.locked) #entry,
   nav button { font-size: 9px; }
   nav button:last-child { flex: 1.65; }
 }
+
+/* Category library and editor */
+#category-panel {width:min(510px,96vw); padding:22px; overscroll-behavior:contain}
+#category-panel h2 {margin:0}
+#category-panel h3 {font-size:13px; margin:18px 0 9px}
+#category-panel .primary {justify-content:center;min-height:44px}
+#cat-add {margin-top:16px;width:100%}
+.cat-catalog,.cat-colors,.cat-icons,.cat-types {display:grid; gap:6px}
+.cat-catalog {grid-template-columns:repeat(2,minmax(0,1fr));font-size:13px}
+.cat-catalog div,.cat-preview,.cat-item {display:flex;gap:10px;align-items:center;overflow-wrap:anywhere}
+.cat-item {width:100%; text-align:left;border-bottom:1px solid #eeeaf9;padding:8px 0}
+.cat-item small {display:block;margin-top:3px;color:#666280}
+.cat-item>svg {margin-left:auto}
+.cat-badge {display:grid;place-items:center;flex:none;height:36px;width:36px;border-radius:12px}
+.cat-badge svg {width:20px;height:20px}
+.cat-preview {margin:16px 0}
+.cat-preview label {flex:1;min-width:0;font-size:12px}
+.cat-preview input {display:block;width:100%;margin-top:4px;font-size:16px}
+.cat-preview .cat-badge {width:60px;height:60px;border-radius:18px}
+.cat-preview svg {width:30px;height:30px}
+.cat-types {grid-template-columns:repeat(3,1fr);padding:4px;background:#f3f2fa;border-radius:13px;margin-bottom:7px}
+.cat-types button,.cat-icons button {justify-content:center;min-height:40px}
+.cat-types [aria-pressed=true] {background:white;color:#5632be;box-shadow:0 2px 6px #35296d20}
+#cat-explain {color:#655e7e;display:block;font-size:12px}
+.cat-colors {grid-template-columns:repeat(10,1fr);gap:0}
+.cat-colors button {justify-content:center;padding:0;height:38px}
+.cat-colors button::before {content:"";width:23px;height:23px;border-radius:100%;background:var(--shade)}
+.cat-colors [aria-pressed=true]::before {outline:2px solid var(--shade);outline-offset:2px}
+.cat-icons {grid-template-columns:repeat(6,1fr);max-height:192px;overflow:auto;padding:4px;background:#f7f7fc;border-radius:14px}
+.cat-icons button {color:#595372;min-height:43px;background:white}
+.cat-icons button[aria-pressed=true] {color:white;background:var(--chosen)}
+#cat-error {color:#aa2445;margin:10px 0;font-size:13px}
+.legend {min-width:0;max-height:300px;overflow:auto}
+.legend button {overflow-wrap:anywhere;text-align:left}
+.legend svg {width:16px;height:16px}
+.legend b {white-space:nowrap}
+[data-change=filter],#bankCat {max-width:100%}
+@media (max-width:480px){
+ #category-panel {padding:16px}
+ .cat-catalog {font-size:12px}
+ .cat-catalog div {gap:6px}
+ .cat-icons {gap:4px}
+ .cat-icons button {padding:4px}
+}
