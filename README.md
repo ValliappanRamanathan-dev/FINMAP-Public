@@ -10,6 +10,12 @@ Open **FINMAP-Setup.html** in your desktop browser. The wizard guides you throug
 
 <a id="preview-finmap"></a>
 
+## Find your way around FINMAP
+
+On iPhone, the bottom bar has **Home**, **Insights**, **Accounts**, **Activity** and **Menu**. Open **Menu** for **Bills**, **Moves** (transfers), **Files** (statements, exports and updates) or **Connections**. On a laptop these pages are in the sidebar.
+
+Tap **ⓘ** beside a figure to see the calculation for the selected period. Home shows the monthly ledger. Insights uses posted activity through today. Under **Insights → Cash plan**, choose 7, 30 or 90 days. Safe to spend sets aside planned costs and reserves and excludes future pay. Projected cash includes expected pay and dated cash movements. Both estimates depend on complete balances and bills.
+
 ## Sample data Preview in FINMAP
 
 Explore the iPhone and desktop layouts with sample data. Select a screenshot to see it at full size.
@@ -92,7 +98,7 @@ Plaid setup requires Worker 1.2 or later. The setup form is served directly by y
 2. [Verify the download](SECURITY.md#before-you-install-or-update). Extract the update ZIP into a fresh folder on Mac or Windows. Install Node.js 24 with npm. Launch **Update on Mac.command** or **Update on Windows.cmd**.
 3. Sign in to your own Cloudflare account. Verify your exact site and database, then type the UPDATE phrase shown. No GitHub account, new setup code or bank reconnection is required.
 4. Keep the new folder private. The updater records the previous Worker version and a time-limited D1 recovery bookmark in .owner-recovery.json. It deploys the packaged interface and backend together, then checks the bindings and live version. This release runs no database migration. Standard single-site installations only. If checks fail, use **Repair & recovery** and [installation help](onboarding/HELP.txt).
-5. Reopen the existing iPhone icon. Check Files → Software updates (Statements on desktop), transactions and Connections. FINMAP checks your own installed version on return and every five minutes while visible. It waits during edits or bank linking. On that screen you can check GitHub manually or opt into a daily check on launch. Declining an update keeps the installed version. External providers can change requirements.
+5. Reopen the existing iPhone icon. Check Menu → Files → Software updates (Statements on desktop), transactions and Connections. FINMAP checks your own installed version on return and every five minutes while visible. It waits during edits or bank linking. On that screen you can check GitHub manually or opt into a daily check on launch. Declining an update keeps the installed version. External providers can change requirements.
 
 The public project cannot deploy into your account. If you connected a separate Git deployment service, review its permissions and branches. Read [how security works](SECURITY.md) before trusting any software with financial information.
 

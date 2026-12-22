@@ -182,6 +182,10 @@ const insights = (() => {
     };
     return [fold(left), fold(right)];
   }
+  const depositCash = (a) =>
+    Number.isSafeInteger(a.available ?? a.current)
+      ? Math.min(a.available ?? Infinity, a.current ?? Infinity)
+      : null;
   function project(rows, accounts, plan, start, horizon) {
     const end = add(start, horizon - 1),
       events = [],
@@ -190,11 +194,8 @@ const insights = (() => {
       cards = accounts.filter((a) => a.type === "credit");
     const cash =
       plan.cash ??
-      (deposits.length &&
-      deposits.every((a) => Number.isSafeInteger(a.available ?? a.current))
-        ? sum(deposits, (a) =>
-            Math.min(a.available ?? Infinity, a.current ?? Infinity),
-          )
+      (deposits.length && deposits.every((a) => depositCash(a) != null)
+        ? sum(deposits, depositCash)
         : null);
     const streams = patterns(rows, start);
     const addEvent = (date, name, cents, kind, charge = false) => {
@@ -218,7 +219,7 @@ const insights = (() => {
           charge,
         );
     }
-    let unallocated = 0;
+    const undated = [];
     for (const a of cards) {
       const bill = billInfo(a);
       const amount = bill.remaining ?? bill.statement;
@@ -235,7 +236,10 @@ const insights = (() => {
             "Full statement amounts may include payments already made.",
           );
       } else if (amount !== 0) {
-        unallocated += Math.max(0, amount ?? a.current ?? 0);
+        undated.push({
+          name: a.label,
+          cents: Math.max(0, amount ?? a.current ?? 0),
+        });
         warnings.push(
           "Missing card due dates or amounts. Check Accounts. Known amounts without dates are reserved today.",
         );
@@ -243,6 +247,7 @@ const insights = (() => {
     }
     for (const r of plan.entries) addEvent(r.date, r.name, r.cents, "Planned");
     events.sort((a, b) => a.date.localeCompare(b.date) || a.cents - b.cents);
+    const unallocated = sum(undated);
     const bills = -sum(events.filter((e) => e.cents < 0));
     const safe =
       cash === null ? null : cash - bills - plan.reserve - unallocated;
@@ -264,6 +269,7 @@ const insights = (() => {
       events,
       streams,
       unallocated,
+      undated,
       warnings: [...new Set(warnings)],
     };
   }
@@ -363,7 +369,7 @@ const insights = (() => {
     const highlight = r.changes[0];
     const compare = month === start.slice(0, 7) ? "the same days in" : "";
     return `<div class="ix-columns"><div class="ix-stack"><article class="ix-hero">
-   <span>${icon("sparkles")} ${label(month)}</span><h2>${amount(Math.abs(r.savings))} ${r.savings < 0 ? "shortfall" : "surplus"}</h2>
+   <span>${icon("sparkles")} ${label(month)}${infoButton("net", "Monthly surplus or shortfall")}</span><h2>${amount(Math.abs(r.savings))} ${r.savings < 0 ? "shortfall" : "surplus"}</h2>
    <div class="ix-row">Income <b>${amount(r.income)}</b></div><div class="ix-row">Net spending <b>${amount(r.expenses)}</b></div></article>
    <article><h2>What changed?</h2>
    ${
@@ -405,13 +411,17 @@ const insights = (() => {
            )}<small>Same account, merchant, date and amount. Nothing was removed.</small></article>`
        : ""
    }
-   </div><article><h2>Money flow</h2>${sankey(r)}</article></div>`;
+   </div><article><h2>Money flow${infoButton("net", "Money flow")}</h2>${sankey(r)}</article></div>`;
   }
-  function recurring(streams, p) {
+  function recurringTotals(streams, p) {
     const list = streams.filter((s) => !s.income),
       active = list.filter((s) => !p.skip.includes(s.key));
     const annual = sum(active, (s) => s.annual);
-    return `<article class="ix-hero ix-mint"><span>${icon("repeat-2")} ${active.length} recurring charges</span><h2>${amount(Math.round(annual / 12))} / month</h2>${amount(annual)} annualized at the latest amounts</article>
+    return { list, active, annual };
+  }
+  function recurring(streams, p) {
+    const { list, active, annual } = recurringTotals(streams, p);
+    return `<article class="ix-hero ix-mint"><span>${icon("repeat-2")} ${active.length} recurring charges${infoButton("repeat", "Recurring charges")}</span><h2>${amount(Math.round(annual / 12))} / month</h2>${amount(annual)} annualized at the latest amounts</article>
    <article><h2>Subscriptions &amp; recurring bills</h2><p>Estimates based on recent posted charges. Ignore a false match to remove it from your forecast. This does not cancel a service.</p>
     ${
       list
@@ -466,11 +476,11 @@ const insights = (() => {
       )
       .join(" ");
     return `<div class="ix-row ix-controls"><div>${[7, 30, 90].map((n) => `<button data-insight="range-${n}" aria-pressed="${n === horizon}">${n} days</button>`).join("")}</div>${button("settings", icon("sliders-horizontal") + " Plan settings")}</div>
-   <div class="ix-columns"><article class="ix-hero"><span>${icon("wallet")} Safe to spend · estimate</span><h2>${f.safe === null ? "Enter your cash" : amount(Math.max(0, f.safe))}</h2>
+   <div class="ix-columns"><article class="ix-hero"><span>${icon("wallet")} Safe to spend · estimate${infoButton("safe", "Safe to spend")}</span><h2>${f.safe === null ? "Enter your cash" : amount(Math.max(0, f.safe))}</h2>
    ${f.safe < 0 ? `<p>${amount(-f.safe)} below your target</p>` : ""}
    ${moneyRow(p.cash == null ? "Linked cash" : "Cash entered", f.cash)}${moneyRow("Expected outflows", -f.bills)}${f.unallocated ? moneyRow("Undated card reserve", -f.unallocated) : ""}${moneyRow("Savings reserve", -p.reserve)}
    <small>Through ${billDate(f.end)}. No future income included. Review missing bills and unplanned expenses before spending.</small></article>
-   <article><h2>Projected cash</h2><p>${billDate(f.end)} · <b>${amount(last.running)}</b></p>
+   <article><h2>Projected cash${infoButton("cash", "Projected cash")}</h2><p>${billDate(f.end)} · <b>${amount(last.running)}</b></p>
    ${
      f.cash === null
        ? "<p>Enter starting cash in Plan settings or sync a deposit account.</p>"
@@ -546,6 +556,103 @@ const insights = (() => {
   ${screen === "Spending" ? spending(rows, start) : unavailable && !preview ? "" : screen === "Recurring" ? recurring(patterns(rows, start), p) : planning(rows, preview ? [] : allAccounts(), p, start)}
   ${items.length ? `<article><h2>Last successful bank refresh</h2>${items.map((b) => `<div class="ix-row"><span>${esc(b.name)}</span><b>${stamp(b.bankUpdated)}</b></div>`).join("")}<small>Plaid transaction timestamps in your local time. FINMAP checks separately.</small></article>` : ""}`;
   }
+  function explain(key) {
+    const start = localDay(),
+      p = settings(),
+      rows = data();
+    if (key === "net") {
+      const report = analyze(rows, month, start);
+      const period =
+        label(month) +
+        (month === start.slice(0, 7) ? " through " + billDate(start) : "");
+      const categories = [...report.grouped]
+        .sort((a, b) => b[1] - a[1])
+        .map(([name, n]) => calcRow(name, n))
+        .join("");
+      return showCalculation(
+        "Money flow",
+        period,
+        "Surplus or shortfall = income − net spending",
+        netRows(report, report.savings < 0 ? "Shortfall" : "Surplus") +
+          (categories
+            ? `<details open><summary>Net spending by category</summary>${categories}${calcRow("Net spending", report.expenses, "", true)}</details>`
+            : ""),
+        "Only posted entries through today are included. Refunds reduce spending. Transfers and card payments classified as transfers are excluded. A shortfall means spending exceeded income.",
+      );
+    }
+    if (key === "repeat") {
+      const { active, annual } = recurringTotals(patterns(rows, start), p);
+      return showCalculation(
+        "Recurring charges",
+        "Based on the latest charge for each match",
+        "Monthly estimate = total annual cost ÷ 12",
+        active
+          .map((s) =>
+            calcRow(
+              s.last.name,
+              s.annual,
+              amount(-s.last.cents) +
+                " × " +
+                (s.step === 30 ? 12 : s.step === 14 ? 26 : 52) +
+                " per year",
+            ),
+          )
+          .join("") +
+          calcRow("Yearly estimate", annual) +
+          calcRow("Monthly estimate", Math.round(annual / 12), "", true),
+        "Monthly charges count 12 times a year, every two weeks 26 times, and weekly 52 times. Ignored matches and income are excluded.",
+      );
+    }
+    if (!["cash", "safe"].includes(key)) return;
+    const accounts = isPreview() ? [] : allAccounts();
+    const f = project(rows, accounts, p, start, horizon),
+      safe = key === "safe";
+    const events = f.events.filter((e) => (safe ? e.cents < 0 : !e.charge));
+    let lines = calcRow(
+      p.cash == null ? "Linked cash" : "Cash entered",
+      f.cash,
+    );
+    if (safe) {
+      lines +=
+        calcRow("Expected outflows", -f.bills) +
+        calcRow("Undated card reserve", -f.unallocated) +
+        calcRow("Savings reserve", -p.reserve);
+      if (f.safe < 0)
+        lines += calcRow("Shortfall", f.safe, "Spending limit set to zero");
+      lines += calcRow(
+        "Safe to spend",
+        f.safe == null ? null : Math.max(0, f.safe),
+        "",
+        true,
+      );
+    } else {
+      lines +=
+        calcRow("Expected cash in", sum(events.filter((e) => e.cents > 0))) +
+        calcRow("Expected cash out", sum(events.filter((e) => e.cents < 0))) +
+        calcRow("Projected cash", f.days.at(-1).running, billDate(f.end), true);
+    }
+    if (f.cash == null)
+      lines +=
+        "<p>Enter starting cash in Plan settings or sync all deposit balances to get an estimate.</p>";
+    const deposits = accounts.filter((a) => a.type === "depository");
+    if (p.cash == null && deposits.length)
+      lines += `<details><summary>Linked cash by account</summary><p>Uses the lower of available and current balances when both are reported.</p>${deposits.map((a) => calcRow(a.label, depositCash(a), a.bank.name)).join("")}</details>`;
+    if (safe && f.unallocated)
+      lines += `<details><summary>Undated card reserve</summary>${f.undated.map((a) => calcRow(a.name, -a.cents)).join("")}</details>`;
+    lines += `<details open><summary>${safe ? "Expected outflows" : "Dated cash movements"} (${events.length})</summary>${events.map((e) => calcRow(e.name, e.cents, billDate(e.date) + " · " + e.kind)).join("") || "<p>No matching events in this period.</p>"}</details>`;
+    lines += f.warnings.map((w) => `<p>${esc(w)}</p>`).join("");
+    showCalculation(
+      safe ? "Safe to spend" : "Projected cash",
+      billDate(start) + " – " + billDate(f.end),
+      safe
+        ? "Starting cash − expected outflows − undated card reserve − savings reserve"
+        : "Starting cash + expected cash in − expected cash out",
+      lines,
+      safe
+        ? "Future income is excluded. Expected bills, card payments, new card charges and planned expenses reduce this estimate. Check for missing bills or duplicates."
+        : "Includes expected income and dated payments. Reserves remain in cash. Future card charges affect cash only when a payment is scheduled.",
+    );
+  }
   function action(key) {
     if (["Spending", "Recurring", "Plan"].includes(key)) screen = key;
     else if (key === "settings") return editPlan();
@@ -572,6 +679,7 @@ const insights = (() => {
     html,
     load,
     action,
+    explain,
     patterns,
     project,
     analyze,

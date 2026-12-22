@@ -130,7 +130,7 @@ window.finmapCloud = {
       const msg = available
         ? "Release v" +
           version +
-          " is available. Open Files → Software updates on iPhone or Statements on desktop."
+          " is available. Open Menu → Files → Software updates on iPhone or Statements on desktop."
         : "No newer release found.";
       show(msg);
       if (this.auto)

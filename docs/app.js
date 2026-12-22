@@ -115,13 +115,33 @@ const mobileNames = {
   Statements: "Files",
   Connections: "Connections",
 };
-function render() {
-  $("nav").innerHTML = Object.entries(pages)
+const mainTabs = ["Overview", "Insights", "Accounts", "Transactions"];
+function openMenu() {
+  const hints = {
+    Bills: "Bills and payments",
+    Transfers: "Transfers between accounts",
+    Statements: isCloud
+      ? "Statements, exports and updates"
+      : "Statements and exports",
+    Connections: isCloud ? "Link banks and manage Plaid" : "Bank connections",
+  };
+  const links = Object.keys(pages)
+    .filter((v) => !mainTabs.includes(v))
     .map(
-      ([v, i]) =>
-        `<button class="${v === view ? "active" : ""}" data-click="page:${v}">${icon(i)}<span class="wide">${v}</span><span class="narrow">${mobileNames[v]}</span></button>`,
-    )
-    .join("");
+      (v) =>
+        `<button data-click="page:${v}" ${v === view ? 'aria-current="page"' : ""}>${icon(pages[v])}<span>${mobileNames[v] || v}<small>${hints[v] || v}</small></span>${icon("chevron-right")}</button>`,
+    );
+  modal("Menu", `<div class="more-pages">${links.join("")}</div>`);
+}
+function render() {
+  $("nav").innerHTML =
+    Object.entries(pages)
+      .map(
+        ([v, i]) =>
+          `<button class="${mainTabs.includes(v) ? "" : "extra-page"} ${v === view ? "active" : ""}" ${v === view ? 'aria-current="page"' : ""} data-click="page:${v}">${icon(i)}<span class="wide">${v}</span><span class="narrow">${mobileNames[v]}</span></button>`,
+      )
+      .join("") +
+    `<button class="more-tab ${mainTabs.includes(view) ? "" : "active"}" data-click="menu" aria-haspopup="dialog">${icon("menu")}Menu</button>`;
   $("#mode").innerHTML =
     icon(demo ? "sparkles" : "shield-check") +
     (testing
@@ -165,6 +185,84 @@ function render() {
                 transactions(rows);
   lucide.createIcons();
 }
+function infoButton(key, name) {
+  return `<button class="metric-info" type="button" data-info="${esc(key)}" aria-label="${esc(name)} calculation" aria-haspopup="dialog">${icon("info")}</button>`;
+}
+function calcRow(name, cents, hint = "", total = false) {
+  return `<div class="calc-row${total ? " calc-total" : ""}"><span>${esc(name)}${hint ? `<small>${esc(hint)}</small>` : ""}</span><b>${cents == null ? "—" : usd(cents, true)}</b></div>`;
+}
+function showCalculation(name, period, formula, rows, note) {
+  modal(
+    esc(name),
+    `<div class="metric-detail"><div class="calc-rule"><small>${esc(period)}</small>${esc(formula)}</div>${rows}<p>${esc(note)}</p></div>`,
+  );
+}
+function netRows(t, title) {
+  return (
+    calcRow("Income", t.income) +
+    calcRow("Less net expenses", -t.expenses) +
+    calcRow(title, t.savings, "", true)
+  );
+}
+function explainMetric(key) {
+  if (view === "Insights" && isCloud) return insights.explain(key);
+  if (view === "Accounts" && isCloud && !demo) return explainBalances(key);
+  if (view !== "Overview") return;
+  const note =
+    "Includes all ledger entries in the selected period. Refunds reduce expenses. Transfers, including card payments marked as transfers, are excluded.";
+  const rows = at(month),
+    t = totals(rows);
+  if (key === "flow") {
+    const history = cashHistory().reverse();
+    return showCalculation(
+      "Cash flow",
+      label(history.at(-1).m) + " – " + label(month),
+      "Monthly net flow = income − net expenses",
+      history
+        .map(
+          (r, i) =>
+            `<details ${i === 0 ? "open" : ""}><summary>${label(r.m)} · ${usd(r.savings, true)}</summary>${netRows(r, "Net flow")}</details>`,
+        )
+        .join(""),
+      note,
+    );
+  }
+  const name = { income: "Income", expenses: "Expenses", savings: "Savings" }[
+    key
+  ];
+  if (!name) return;
+  const before = totals(at(shift(-1)))[key];
+  const change =
+    before === t[key] && before
+      ? "Unchanged"
+      : before
+        ? `${Math.abs(((t[key] - before) / before) * 100).toFixed(1)}% ${t[key] >= before ? "higher" : "lower"}`
+        : "No percentage comparison";
+  const formula = {
+    income: "Income = deposits classified as income less any reversals",
+    expenses: "Expenses = spending − refunds and credits",
+    savings: "Savings = income − net expenses",
+  }[key];
+  const grouped = new Map();
+  for (const r of rows) {
+    const value = totals([r])[key];
+    if (value) grouped.set(r.cat, (grouped.get(r.cat) || 0) + value);
+  }
+  const lines =
+    key === "savings"
+      ? netRows(t, name)
+      : [...grouped]
+          .sort((a, b) => b[1] - a[1])
+          .map(([cat, value]) => calcRow(cat, value))
+          .join("") + calcRow(name, t[key], "", true);
+  showCalculation(
+    name,
+    label(month),
+    formula,
+    lines + calcRow(label(shift(-1)), before, change + " this month"),
+    note,
+  );
+}
 function cards(t) {
   return (
     '<div class="cards">' +
@@ -186,24 +284,27 @@ function cards(t) {
             return j ? ` S${x - 9} ${y} ${x} ${y}` : `M0 ${y}`;
           })
           .join("");
-        return `<article><div class="metric"><b>${icon(["arrow-down-left", "arrow-up-right", "piggy-bank"][i])}</b>${k}</div><strong>${usd(n, true)}</strong><small>${prev ? `<em>${n >= prev ? "↑" : "↓"} ${Math.abs(((n - prev) / prev) * 100).toFixed(1)}%</em> vs last month` : "No prior comparison"}</small><svg class="spark" viewBox="0 0 120 56"><defs><linearGradient id="g${i}" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path d="${path} L120 56H0Z" fill="url(#g${i})"/><path d="${path}" stroke="currentColor" stroke-width="3" fill="none"/></svg></article>`;
+        return `<article><div class="metric"><b>${icon(["arrow-down-left", "arrow-up-right", "piggy-bank"][i])}</b>${k}${infoButton(key, k)}</div><strong>${usd(n, true)}</strong><small>${prev ? `<em>${n >= prev ? "↑" : "↓"} ${Math.abs(((n - prev) / prev) * 100).toFixed(1)}%</em> vs last month` : "No prior comparison"}</small><svg class="spark" viewBox="0 0 120 56"><defs><linearGradient id="g${i}" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path d="${path} L120 56H0Z" fill="url(#g${i})"/><path d="${path}" stroke="currentColor" stroke-width="3" fill="none"/></svg></article>`;
       })
       .join("") +
     "</div>"
   );
 }
 const dot = (c) => `<span class="dot" style="background:${c}"></span>`;
-function flow() {
-  const series = Array.from({ length: 6 }, (_, i) => {
+function cashHistory() {
+  return Array.from({ length: 6 }, (_, i) => {
     const m = shift(i - 5);
     return { m, ...totals(at(m)) };
   });
+}
+function flow() {
+  const series = cashHistory();
   const max =
     Math.ceil(
       Math.max(1, ...series.flatMap((r) => [r.income, Math.abs(r.expenses)])) /
         40000,
     ) * 40000;
-  return `<article><div class="line"><h2>Cash flow</h2><small>Last 6 months</small></div><div class="keys">${dot("#7954ed")}Income ${dot("#ff936f")}Expenses</div><div class="plot">${[4, 3, 2, 1, 0].map((i) => `<div class="tick" style="bottom:${i * 25}%"><small>${usd((max * i) / 4)}</small></div>`).join("")}${series.map((r) => `<button data-click="month:${r.m}" title="${label(r.m)} • Income ${usd(r.income)} • Expenses ${usd(r.expenses)}">${["income", "expenses"].map((k) => `<span style="height:${(Math.max(0, r[k]) / max) * 100}%"></span>`).join("")}<small>${label(r.m, true)}</small></button>`).join("")}</div></article>`;
+  return `<article><div class="line"><h2>Cash flow${infoButton("flow", "Cash flow")}</h2><small>Last 6 months</small></div><div class="keys">${dot("#7954ed")}Income ${dot("#ff936f")}Expenses</div><div class="plot">${[4, 3, 2, 1, 0].map((i) => `<div class="tick" style="bottom:${i * 25}%"><small>${usd((max * i) / 4)}</small></div>`).join("")}${series.map((r) => `<button data-click="month:${r.m}" title="${label(r.m)} • Income ${usd(r.income)} • Expenses ${usd(r.expenses)}">${["income", "expenses"].map((k) => `<span style="height:${(Math.max(0, r[k]) / max) * 100}%"></span>`).join("")}<small>${label(r.m, true)}</small></button>`).join("")}</div></article>`;
 }
 function breakdown(rows) {
   let list = Object.keys(categories)
@@ -559,6 +660,8 @@ async function save(next, importing, m) {
 // Data attributes are inert. Only these explicit UI actions can run.
 if (typeof document !== "undefined") {
   document.addEventListener("click", (event) => {
+    const info = event.target.closest("button[data-info]");
+    if (info) return explainMetric(info.dataset.info);
     const insightAction = event.target.closest("button[data-insight]");
     if (insightAction) return insights.action(insightAction.dataset.insight);
     const button = event.target.closest("button[data-click]");
@@ -575,7 +678,11 @@ if (typeof document !== "undefined") {
       case "categories":
         openCategories();
         break;
+      case "menu":
+        openMenu();
+        break;
       case "page":
+        if (dialog.open && button.closest(".more-pages")) dialog.close();
         if (Object.hasOwn(pages, value)) go(value);
         break;
       case "category":

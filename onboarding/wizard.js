@@ -606,7 +606,7 @@ function keys() {
     "Plaid sign-in opens the dashboard. Each personal FINMAP site also needs one-time API authorization.",
     steps(
       link(site + "/?connections", "Open Connections", true) +
-        " on your computer or use <b>Connections</b> on iPhone. Unlock with your passkey.",
+        " on your computer or use <b>Menu → Connections</b> on iPhone. Unlock with your passkey.",
       "Choose <b>Set up Plaid</b>. If you already see <b>Connect a bank</b>, skip this step.",
       "Use " +
         link(plaid + "developers/keys", "Plaid Production keys") +
@@ -628,7 +628,7 @@ function connect() {
     "Link one bank at a time",
     "If the institution is already listed in Connections, use Reconnect instead of adding it again.",
     steps(
-      "Tap <b>Connections → Connect a bank</b>. Review the Trial warning and tap <b>Continue to Plaid</b>.",
+      "On iPhone, tap <b>Menu → Connections</b>. Select <b>Connect a bank</b>. Review the Trial warning and tap <b>Continue to Plaid</b>.",
       "Select your institution and approve the accounts you want to share. Follow the bank’s sign-in prompts.",
       "FINMAP checks the link when Plaid sends you back. If needed, return to <b>Connections → Check connection</b> and tap <b>Sync now</b>. Initial history may take a few minutes.",
     ) +
@@ -679,7 +679,7 @@ function finish() {
           : method === "manual"
             ? "Review this month’s <b>Home</b> totals and check categories in <b>Activity</b>."
             : "Try <b>Activity → Add transaction</b>. Save a $4.50 coffee as -4.50. Reopen FINMAP and delete the test entry.",
-        "Keep your passkey recoverable. Use the lock icon to sign out. Back up transactions from <b>Files → Export all transactions</b>. Protect the unencrypted CSV.",
+        "Keep your passkey recoverable. Use the lock icon to sign out. Back up transactions from <b>Menu → Files → Export all transactions</b>. Protect the unencrypted CSV.",
         "Bookmark your address. " + link(site, site),
       ) +
       note(passkeyHelp) +

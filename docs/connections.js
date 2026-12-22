@@ -318,8 +318,8 @@ const stamp = (t) =>
     ? new Date(t).toLocaleString("en-US", {
         month: "short",
         day: "numeric",
-        year:"numeric",
-        timeZoneName:"short",
+        year: "numeric",
+        timeZoneName: "short",
         hour: "numeric",
         minute: "2-digit",
       })
@@ -430,6 +430,42 @@ function accountDetails(a) {
  }
  </div></article>`;
 }
+function balanceValue(a, debt) {
+  if (!Number.isSafeInteger(a.current)) return null;
+  return debt ? Math.max(0, a.current) : a.current;
+}
+function sumBalance(list, debt = false) {
+  return list.length && list.every((a) => balanceValue(a, debt) != null)
+    ? list.reduce((n, a) => n + balanceValue(a, debt), 0)
+    : null;
+}
+function explainBalances(key) {
+  const debt = key === "outstanding",
+    title = debt ? "Card outstanding" : "Bank balances";
+  const list = allAccounts().filter(
+    (a) => a.type === (debt ? "credit" : "depository"),
+  );
+  showCalculation(
+    title,
+    "Latest reported balances",
+    debt
+      ? "Sum of positive current card balances"
+      : "Sum of current deposit account balances",
+    list
+      .map((a) =>
+        calcRow(
+          a.label,
+          balanceValue(a, debt),
+          debt && a.current < 0 ? "Credit balance counts as zero" : a.bank.name,
+        ),
+      )
+      .join("") + calcRow(title, sumBalance(list, debt), "", true),
+    "A dash means there are no matching accounts or a balance is unavailable. " +
+      (debt
+        ? "The outstanding balance can differ from the statement due and from monthly purchases."
+        : "Your cash plan can use a lower available balance or a starting amount you enter."),
+  );
+}
 function accountsDashboard() {
   if (demo)
     return '<article><h2>Sample workspace</h2><button class="link" data-click="switchMode">Open my workspace to view private balances</button></article>';
@@ -437,19 +473,10 @@ function accountsDashboard() {
     accounts = allAccounts();
   const cards = accounts.filter((a) => a.type === "credit"),
     cash = accounts.filter((a) => a.type === "depository");
-  const sumBalance = (list, debt = false) =>
-    list.length && list.every((a) => Number.isSafeInteger(a.current))
-      ? moneyLabel(
-          list.reduce(
-            (s, a) => s + (debt ? Math.max(0, a.current) : a.current),
-            0,
-          ),
-        )
-      : "—";
   const cardMode = cycleView && cards.length;
   if (!items.length)
     return `<article><h2>Bring your accounts together</h2><p>${esc(notice || "Connect a bank or card to view balances, pending activity and bills.")}</p><button class="primary" data-click="page:Connections">Open Connections</button></article>`;
-  return `<div class="balance-overview"><div><span>${icon("credit-card")}Card outstanding</span><strong>${sumBalance(cards, true)}</strong></div><div><span>${icon("landmark")}Bank balances</span><strong>${sumBalance(cash)}</strong></div></div>
+  return `<div class="balance-overview"><div><span>${icon("credit-card")}Card outstanding${infoButton("outstanding", "Card outstanding")}</span><strong>${moneyLabel(sumBalance(cards, true))}</strong></div><div><span>${icon("landmark")}Bank balances${infoButton("balances", "Bank balances")}</span><strong>${moneyLabel(sumBalance(cash))}</strong></div></div>
  <small class="balance-note">Cached USD balances for reported accounts. A dash means unavailable. Balances are separate from monthly spending.</small>
  ${items.some((b) => b.history !== "HISTORICAL_UPDATE_COMPLETE" || b.error) ? `<div class="sync-warning">${items.some((b) => b.error && b.error !== "PRODUCT_NOT_READY") ? "Sync needs attention. Check Connections." : "History is not confirmed yet. FINMAP checks again while open."} Spending may be incomplete.</div>` : ""}
  ${billsPanel()}

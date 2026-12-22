@@ -170,3 +170,17 @@ test("Reserve known bills without spending future pay or counting repayments twi
     [6500, 2500, 11400, 3, null],
   );
 });
+
+test("Linked cash, undated reserves and outstanding cards reconcile to the displayed totals", () => {
+  assert.deepEqual(
+    insightsRun(`
+ const deposit={label:"Bank",type:"depository",available:7000,current:9100};
+ const card={label:"Card",type:"credit",current:4000,manual:{remaining:1500}};
+ const credit={label:"Credit",type:"credit",current:-500};
+ const plan={...base,cash:null,entries:[{date:"2026-04-02",name:"Pay",cents:3500},{date:"2026-04-05",name:"Rent",cents:-5000}]};
+ const f=insights.project([], [deposit,card,credit], plan,"2026-04-01",7);
+ return [sumBalance([deposit]),sumBalance([card,credit],true),sumBalance([deposit,{}]),f.cash,f.undated[0].cents,f.unallocated,f.safe,f.days.at(-1).running]
+ `),
+    [9100, 4000, null, 7000, 1500, 1500, -500, 5500],
+  );
+});

@@ -958,13 +958,7 @@ html:not(.locked) #entry,
   margin-bottom: 10px;
 }
 .connect .line, .welcome .line { flex-wrap: wrap; }
-@media (max-width: 760px) {
-  nav button:last-child { flex: 1.45; }
-}
-@media (max-width: 374px) {
-  nav button { font-size: 9px; }
-  nav button:last-child { flex: 1.65; }
-}
+
 
 /* Category library and editor */
 #category-panel {width:min(510px,96vw); padding:22px; overscroll-behavior:contain}
@@ -1052,8 +1046,6 @@ dialog:has(#bill-form){width:min(500px,96vw)}
 #bill-form small,#bill-form .line,#bill-error{grid-column:1/-1}
 #bill-error{color:#b13647}
 @media(max-width:760px){
- nav:has([data-click="page:Accounts"]) button{font-size:clamp(8px,2.42vw,10px);padding-inline:0}
- nav button[data-click="page:Accounts"]{flex:1.28}
  .balance-overview{gap:8px}
  .balance-overview>div{padding:14px 12px}
  .balance-overview span,.account-link{font-size:12px}
@@ -1138,8 +1130,44 @@ dialog:has(#ix-form){width:min(545px,96vw)}
  .ix-key{display:grid;grid-template-columns:auto 1fr;text-align:left;font-size:11px}
  .ix-key b{grid-column:2;margin:0}
  .ix-entry span{font-size:11px}
- [data-cloud] nav:has([data-click="page:Insights"]) button{font-size:clamp(8px,2.18vw,10px)}
- [data-cloud] nav button[data-click="page:Insights"]{flex:1.18}
- [data-cloud] nav button[data-click="page:Connections"]{flex:1.55}
 }
 @media(min-width:991px){aside:has([data-click="page:Insights"]){overflow-y:auto}}
+
+/* Keep secondary destinations in the sidebar on larger screens. */
+nav .more-tab { display:none }
+@media(max-width:760px){
+  nav button.extra-page { display:none }
+  nav .more-tab { display:flex }
+  nav button { font-size:clamp(10px,2.85vw,12px); flex:1 1 0; padding-inline:0 }
+}
+dialog:has(.more-pages,.metric-detail) { width:min(480px,95vw); padding:0; overscroll-behavior:contain }
+dialog:has(.more-pages,.metric-detail) > .line { position:sticky; top:0; z-index:1; background:white; padding:12px 14px 8px 20px }
+dialog:has(.more-pages,.metric-detail) button[data-click=close] { width:44px; height:44px; justify-content:center }
+.more-pages,.metric-detail { padding:0 18px 18px }
+.more-pages button { width:100%; text-align:left; gap:14px; padding:14px 10px; font-weight:800 }
+.more-pages [aria-current] { background:#f3efff }
+.more-pages svg:first-child { color:#5b35c9; background:#efe9ff; width:40px; height:40px; padding:10px; border-radius:13px }
+.more-pages button:nth-child(2) svg:first-child { background:#ccf9ee; color:#11695e }
+.more-pages button:nth-child(3) svg:first-child { background:#ffeadd; color:#a43a14 }
+.more-pages button:nth-child(4) svg:first-child { background:#e4efff; color:#315fbd }
+.more-pages svg:last-child { margin-left:auto; color:#746d8b }
+.more-pages small,.calc-row small,.calc-rule small { display:block; margin-top:3px; color:#625d79; font-weight:600 }
+.metric-info { display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; flex:0 0 38px; height:38px; width:38px; border-radius:50%; margin:-5px -6px -5px -6px; position:relative; z-index:1 }
+.metric-info svg { width:18px; height:18px }
+h2 .metric-info { margin-left:0; color:#6141c1 }
+.ix-hero .metric-info,.balance-overview .metric-info { margin-left:auto }
+.metric-info:focus-visible { outline:2px solid currentColor; outline-offset:-3px }
+.calc-rule,.calc-total { border-radius:13px; background:#f1edff; color:#4b2b9e; font-weight:800 }
+.calc-rule { padding:14px; line-height:1.55; margin-bottom:6px }
+.calc-rule small { margin:0 0 6px; color:#604399 }
+.calc-row { display:flex; align-items:center; gap:12px; justify-content:space-between; padding:11px 6px; overflow-wrap:anywhere; font-size:14px }
+.calc-row b { text-align:right; font-variant-numeric:tabular-nums; flex-shrink:0; max-width:55% }
+.calc-total { padding:13px 10px; margin:4px 0 10px; background:#dcf9ef; color:#095c4d }
+.metric-detail p { font-size:13px; color:#57526e; line-height:1.6; margin:12px 4px 4px }
+.metric-detail details { border-top:1px solid #eeeaf7 }
+.metric-detail summary { padding:14px 4px; color:#5532b1; cursor:pointer }
+@media(max-width:460px){
+ .balance-overview>div { position:relative }
+ .balance-overview span { padding-right:22px; min-height:28px }
+ .balance-overview .metric-info { position:absolute; top:14px; right:7px }
+}
