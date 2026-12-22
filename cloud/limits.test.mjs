@@ -103,3 +103,70 @@ test("Card repayments on both sides are transfers even with two negative amounts
     savings: -47200,
   });
 });
+
+function insightsRun(body) {
+  const asset = (name) =>
+    readFileSync(new URL("../" + name, import.meta.url), "utf8");
+  const code = [
+    asset("categories.js"),
+    asset("docs/ledger.js"),
+    script,
+    asset("insights.js"),
+  ].join("\n");
+  return JSON.parse(
+    runInNewContext(
+      code +
+        `
+ const shift=(n,m)=>new Date(Date.UTC(+m.slice(0,4),+m.slice(-2)-1+n,1)).toISOString().slice(0,7);
+ const row=(date,cents,cat="Bills",name="Utility")=>({date,cents,cat,name,account:"One"});
+ const base={entries:[],skip:[],reserve:1000,cash:10000};
+ JSON.stringify((()=>{${body}})())`,
+      { isCloud: true },
+    ),
+  );
+}
+test("Insights compare like days, flag same-day repeats and exclude transfers and pending activity", () => {
+  assert.deepEqual(
+    insightsRun(`
+ const rows=[row("2026-04-09",-500),row("2026-04-09",-500),row("2026-04-10",-7000,"Transfers"),{...row("2026-04-09",-650),pending:true},row("2026-03-10",-200),row("2026-03-20",-900)];
+ const r=insights.analyze(rows,"2026-04","2026-04-10");
+ return [r.expenses,r.changes[0].avg,r.duplicates[0].count];
+ `),
+    [1000, 200, 2],
+  );
+});
+test("Sankey sources match uses even with refunds, shortfalls and pooled categories", () => {
+  assert.equal(
+    insightsRun(`
+ for(const net of [-75000,0,100,80000]){
+  const rows=[row("2026-01-01",net,"Income"),row("2026-01-04",1800,"Shopping"),...Array.from({length:11},(_,i)=>row("2026-01-01",-200,"Cat "+i))];
+  const r=insights.analyze(rows,"2026-01","2026-02-01");
+  const sums=insights.flowParts(r).map(side=>side.reduce((s,p)=>s+p.amount,0));
+  if(sums[0]!==sums[1]||!sums[0])return false;
+ }return true;
+ `),
+    true,
+  );
+});
+test("Monthly renewals use the last price, calendar month ends and opt-outs", () => {
+  assert.deepEqual(
+    insightsRun(`
+ const rows=[row("2026-01-31",-1100),row("2026-02-28",-1200)];
+ const s=insights.patterns(rows,"2026-03-05")[0];
+ return [s.delta,s.annual,s.next,s.when(2),insights.project(rows,[],{...base,skip:[s.key]},"2026-03-05",90).events.length]
+ `),
+    [100, 14400, "2026-03-31", "2026-04-30", 0],
+  );
+});
+test("Reserve known bills without spending future pay or counting repayments twice", () => {
+  assert.deepEqual(
+    insightsRun(`
+ const rows=[row("2026-02-04",-500,"Transfers"),row("2026-03-04",-500,"Transfers"),...["01","02","03"].map(m=>({...row("2026-"+m+"-10",-900,"Subscriptions"),card:true}))];
+ const accounts=[{label:"Card",type:"credit",current:4000,manual:{remaining:1600,statement:1900,due:"2026-04-09"}}];
+ const plan={...base,entries:[{name:"Pay",date:"2026-04-07",cents:3000}]};
+ const f=insights.project(rows,accounts,plan,"2026-04-01",30);
+ return [f.safe,f.bills,f.days.at(-1).running,f.events.length,insights.project([],[],{...base,cash:null},"2026-04-01",7).safe]
+ `),
+    [6500, 2500, 11400, 3, null],
+  );
+});

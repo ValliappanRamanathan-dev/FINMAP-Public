@@ -201,7 +201,8 @@ async function details(env, b) {
   }
   try {
     const { status, item } = await call(env, "item/get", params);
-    b.bankUpdated = status?.transactions?.last_successful_update || null;
+    const updated = status?.transactions?.last_successful_update;
+    if (Number.isFinite(Date.parse(updated))) b.bankUpdated = updated;
     b.statusError = false;
     // Never activate a subscription. Only read a product already active on this Item.
     if (

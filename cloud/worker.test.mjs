@@ -570,3 +570,41 @@ test("Legacy sync retains a saved transaction and original cursor while recoveri
   assert.equal(result.rows[0].pid, "example:existing");
   assert.equal((await read(e, "bank:example")).value.cursor, "continuation");
 });
+
+test("Planning data requires authentication, is encrypted separately and rejects conflicting saves", async () => {
+  const e = await env(),
+    secret = random(),
+    cookie = "__Host-finmap=" + secret;
+  await e.DB.prepare("INSERT INTO sessions VALUES(?,?,?)")
+    .bind(await hash(secret), random(), Date.now() + 60000)
+    .run();
+  const plan = {
+    reserve: 1200,
+    entries: [{ date: "2026-11-25", name: "Medical invoice", cents: -4000 }],
+    skip: ["Test stream"],
+  };
+  for (const path of ["plan", "save-plan"])
+    assert.equal((await post(e, path, plan)).status, 401);
+  const save = (p) => post(e, "save-plan", { ...plan, rev: 0, ...p }, cookie);
+  assert.equal((await save({ reserve: -100 })).status, 400);
+  assert.equal(
+    (
+      await save({
+        entries: [{ date: "2026-02-30", name: "Invalid date", cents: 200 }],
+      })
+    ).status,
+    400,
+  );
+  assert.equal((await save({ cash: 1234 })).status, 200);
+  assert.equal((await save({})).status, 409);
+  assert.deepEqual(
+    (await (await post(e, "plan", {}, cookie)).json()).value,
+    plan,
+  );
+  assert.equal((await read(e, "ledger")).rev, 0);
+  assert(
+    !e.DB.prepare("SELECT ciphertext FROM records WHERE id='plan'")
+      .first()
+      .ciphertext.includes("Medical invoice"),
+  );
+});

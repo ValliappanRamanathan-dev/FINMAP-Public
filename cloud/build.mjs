@@ -13,6 +13,7 @@ await rm("dist", { recursive: true, force: true });
 await mkdir("dist", { recursive: true });
 for (const f of [
   "categories.js",
+  "insights.js",
   "docs/app.js",
   "docs/style.css",
   "docs/connections.js",

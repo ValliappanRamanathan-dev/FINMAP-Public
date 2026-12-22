@@ -79,7 +79,7 @@ const data = () =>
   at = (m) => data().filter((r) => r.date.startsWith(m));
 const pages = {
   Overview: "layout-dashboard",
-  ...(isCloud ? { Accounts: "wallet" } : {}),
+  ...(isCloud ? { Insights: "sparkles", Accounts: "wallet" } : {}),
   Transactions: "arrow-left-right",
   Bills: "receipt-text",
   Transfers: "repeat-2",
@@ -107,6 +107,7 @@ function switchMode() {
 }
 const mobileNames = {
   Overview: "Home",
+  Insights: "Insights",
   Accounts: "Accounts",
   Transactions: "Activity",
   Bills: "Bills",
@@ -137,24 +138,31 @@ function render() {
   if (view === "Accounts")
     $("header").innerHTML =
       `<h1>Accounts &amp; Balances</h1><button class="link" data-click="bank:sync" ${busy || !bank?.items?.length ? "disabled" : ""}>${icon("refresh-cw")}${busy ? "Syncing…" : "Sync now"}</button>`;
+  if (view === "Insights" && !insights.monthly)
+    $("header").innerHTML = "<h1>Insights</h1>";
   const rows = at(month),
     t = totals(rows);
   $("#content").innerHTML =
-    view === "Accounts"
-      ? accountsDashboard()
-      : view === "Connections"
-        ? connections()
-        : view === "Overview"
-          ? (!demo && !testing && !data().length
-              ? `<article class="welcome"><h2>Start your ledger</h2><p>Connect a bank, upload statements or add transactions by hand.</p>${isCloud ? `<button class="primary" data-click="page:Connections">${icon("landmark")} Bank connections</button>` : ""}<div class="line"><button class="link" data-click="edit:-1">${icon("plus")} Add transaction</button><button class="link" data-click="switchMode">Explore sample data</button></div></article>`
-              : "") +
-            cards(t) +
-            (isCloud && !demo && bank?.items?.length ? accountsLink() : "") +
-            `<div class="charts">${flow()}${breakdown(rows)}</div><article><div class="line"><h2>Recent transactions</h2><button class="link" data-click="page:Transactions">View all ${icon("arrow-up-right")}</button></div>${table(rows, 5)}</article>`
-          : view === "Statements"
-            ? statements()
-            : (isCloud && !demo && view === "Bills" ? billsPanel() : "") +
-              transactions(rows);
+    view === "Insights"
+      ? insights.html()
+      : view === "Accounts"
+        ? accountsDashboard()
+        : view === "Connections"
+          ? connections()
+          : view === "Overview"
+            ? (!demo && !testing && !data().length
+                ? `<article class="welcome"><h2>Start your ledger</h2><p>Connect a bank, upload statements or add transactions by hand.</p>${isCloud ? `<button class="primary" data-click="page:Connections">${icon("landmark")} Bank connections</button>` : ""}<div class="line"><button class="link" data-click="edit:-1">${icon("plus")} Add transaction</button><button class="link" data-click="switchMode">Explore sample data</button></div></article>`
+                : "") +
+              cards(t) +
+              (isCloud
+                ? `<button class="account-link ix-entry" data-click="page:Insights">${icon("sparkles")} Insights <span>Money flow &amp; cash plan ${icon("chevron-right")}</span></button>`
+                : "") +
+              (isCloud && !demo && bank?.items?.length ? accountsLink() : "") +
+              `<div class="charts">${flow()}${breakdown(rows)}</div><article><div class="line"><h2>Recent transactions</h2><button class="link" data-click="page:Transactions">View all ${icon("arrow-up-right")}</button></div>${table(rows, 5)}</article>`
+            : view === "Statements"
+              ? statements()
+              : (isCloud && !demo && view === "Bills" ? billsPanel() : "") +
+                transactions(rows);
   lucide.createIcons();
 }
 function cards(t) {
@@ -551,6 +559,8 @@ async function save(next, importing, m) {
 // Data attributes are inert. Only these explicit UI actions can run.
 if (typeof document !== "undefined") {
   document.addEventListener("click", (event) => {
+    const insightAction = event.target.closest("button[data-insight]");
+    if (insightAction) return insights.action(insightAction.dataset.insight);
     const button = event.target.closest("button[data-click]");
     if (!button || button.disabled) return;
     const [action, value, id] = button.dataset.click.split(":");

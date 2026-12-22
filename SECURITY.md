@@ -7,7 +7,7 @@
 | Information | Where it goes | Who can use it |
 | --- | --- | --- |
 | Uploaded statements | Your browser reads the original file. Selected transactions go to your Worker when saved. | Your device and the app you install |
-| Ledger, balances, pending activity, statement entries, bank tokens and saved Plaid settings | Your Worker encrypts these before saving them to your D1 database. Some installations use Worker secrets for Plaid instead. | Your Worker can decrypt them for you and for bank sync |
+| Ledger, balances, pending activity, statement entries, planning preferences and scheduled events, bank tokens and saved Plaid settings | Your Worker encrypts these before saving them to your D1 database. Some installations use Worker secrets for Plaid instead. | Your Worker can decrypt them for you and for bank sync |
 | Sign-in | Your authenticator manages the private passkey. D1 stores the public registration and session hashes. | The site verifies your passkey for its own address |
 | Bank authorization | You approve it with Plaid and your bank. Your Worker contacts Plaid for transactions. | Your bank and Plaid process the information needed for this service |
 | Updates | Your Worker can ask GitHub for public release details. It sends no account identifier, cookies, installed version, credentials or transactions. | GitHub sees normal network metadata. Visiting GitHub directly also exposes normal browser information. |

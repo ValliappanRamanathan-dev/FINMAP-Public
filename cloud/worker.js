@@ -106,6 +106,46 @@ export default {
       if (path === "session") return reply({ active: !!session });
       check(session, "Please unlock FINMAP again.", 401);
 
+      if (path === "plan") return reply(await read(env, "plan", {}));
+      if (path === "save-plan") {
+        const { reserve, entries, skip, rev } = body;
+        const amount = (n) => Number.isSafeInteger(n) && Math.abs(n) <= 1e12;
+        check(
+          amount(reserve) &&
+            reserve >= 0 &&
+            Array.isArray(entries) &&
+            entries.length <= 100 &&
+            Array.isArray(skip) &&
+            skip.length <= 200 &&
+            skip.every((k) => typeof k === "string" && k.length <= 4096),
+          "Check the reserve or plan size.",
+          400,
+        );
+        const validated = entries.map((entry) => {
+          const { name, date, cents } = entry || {};
+          check(
+            typeof name === "string" &&
+              name.trim() &&
+              name.length <= 65 &&
+              typeof date === "string" &&
+              /^\d{4}-\d\d-\d\d$/.test(date) &&
+              Number.isFinite(Date.parse(date)) &&
+              new Date(date).toISOString().slice(0, 10) === date &&
+              amount(cents) &&
+              cents !== 0,
+            "Check event names, dates and amounts.",
+            400,
+          );
+          return { name, date, cents };
+        });
+        return reply({
+          rev: await write(env, "plan", rev, {
+            reserve,
+            entries: validated,
+            skip,
+          }),
+        });
+      }
       if (path === "release") {
         const version = await latestVersion().catch(() => null);
         check(version, "Could not check GitHub. Try again later.", 503);

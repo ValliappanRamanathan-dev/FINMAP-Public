@@ -35,6 +35,16 @@ Explore the iPhone and desktop layouts with sample data. Select a screenshot to 
 
 Review imported amounts and avoid overlapping imports. Cloudflare and Plaid have separate limits and terms. This project does not enroll you in a paid plan.
 
+### Insights
+
+Open **Insights** in the Cloudflare app. Calculations run on your device using existing posted activity. There are no additional Plaid products or analytics services.
+
+- **Spending** compares the selected month with up to three earlier months with activity. For the current month it uses matching days. Review possible duplicate charges before making corrections. Select a money flow category to see its transactions. Surplus and shortfall balance the chart. Net credits appear on the source side.
+- **Recurring** estimates subscriptions, bills and price changes from recent similar transactions on the same account. Two monthly bills or three regular weekly, fortnightly or monthly payments can qualify. Ignore a false match to remove it from projections. This does not cancel a subscription.
+- **Cash plan** estimates safe-to-spend over 7, 30 or 90 days. Review linked cash or enter an override for this session, set a savings reserve and add dated one-time plans. Savings, planned events and ignored matches are saved separately in encrypted storage. Expected income only enters the forecast. Upcoming card charges are reserved but do not leave the bank until a payment is scheduled. Use Accounts to set actual card due dates and remaining balances.
+- Select a calendar day for projected closing cash and events. These estimates can miss infrequent expenses and pending items. Check for duplicate plans, incomplete imports and stale balances. Confirm payments directly with the issuer.
+- **Last successful bank refresh** shows Plaid’s transaction update in local time for each institution, separately from the FINMAP sync. Missing timestamps are labeled unavailable.
+
 ### Accounts & Balances
 
 [Preview the dashboard with sample data](docs/screenshots/accounts.png)

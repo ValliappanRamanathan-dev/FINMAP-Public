@@ -153,7 +153,7 @@ function connections() {
  }
  ${trialNotice()}
  </article><article><div class="line"><h2>Connected institutions</h2>${items.length ? btn("bank:sync", icon("refresh-cw") + "Sync now") : ""}</div>
- ${items.map((r) => `<div class="source line"><div><b>${esc(r.name)}</b><p>${r.count} posted USD transactions · ${r.synced ? new Date(r.synced * 1000).toLocaleString() : "Awaiting sync"}</p>${isCloud ? `<p>${historyLabel(r)} · Bank refresh ${stamp(r.bankUpdated)}</p>` : ""}${r.error ? `<p>Sync issue · ${esc(r.error)}</p>` : ""}</div><div>${btn("bank:start:" + r.id, "Reconnect")}${btn("bank:remove:" + r.id, "Disconnect")}</div></div>`).join("") || "<p>No institutions connected.</p>"}
+ ${items.map((r) => `<div class="source line"><div><b>${esc(r.name)}</b><p>${r.count} posted USD transactions · ${r.synced ? new Date(r.synced * 1000).toLocaleString() : "Awaiting sync"}</p>${isCloud ? `<p>${historyLabel(r)} · Last successful bank refresh ${stamp(r.bankUpdated)}</p>` : ""}${r.error ? `<p>Sync issue · ${esc(r.error)}</p>` : ""}</div><div>${btn("bank:start:" + r.id, "Reconnect")}${btn("bank:remove:" + r.id, "Disconnect")}</div></div>`).join("") || "<p>No institutions connected.</p>"}
  ${items.length ? btn("showBankLedger", "View " + (sandbox ? "Sandbox" : "personal") + " dashboard →", "primary") : ""}
  <p>FINMAP checks for updates every six hours${isCloud ? " when connected" : " while open"}. Initial history can take a few minutes. Use Sync now to check again. Only posted USD transactions count toward totals. Pending activity appears separately in Accounts. Avoid importing overlapping statement periods.</p></article>`
   );
@@ -318,6 +318,8 @@ const stamp = (t) =>
     ? new Date(t).toLocaleString("en-US", {
         month: "short",
         day: "numeric",
+        year:"numeric",
+        timeZoneName:"short",
         hour: "numeric",
         minute: "2-digit",
       })
@@ -459,7 +461,7 @@ function accountsDashboard() {
    .map(
      (
        b,
-     ) => `<div class="sync-source"><strong>${esc(b.name)}</strong><span>${historyLabel(b)}</span><small>Bank refresh · ${stamp(b.bankUpdated)}<br>FINMAP sync · ${stamp(b.synced ? new Date(b.synced * 1000).toISOString() : null)} · ${b.count} posted</small>
+     ) => `<div class="sync-source"><strong>${esc(b.name)}</strong><span>${historyLabel(b)}</span><small>Last successful bank refresh · ${stamp(b.bankUpdated)}<br>FINMAP sync · ${stamp(b.synced ? new Date(b.synced * 1000).toISOString() : null)} · ${b.count} posted</small>
  ${b.error ? `<p>${esc(b.error)}</p>` : ""}${b.balanceError || b.statusError || b.billError || b.pendingIncomplete ? "<p>Some bank details could not be updated. Previously saved values may be stale.</p>" : ""}</div>`,
    )
    .join("")}
