@@ -184,3 +184,33 @@ test("Linked cash, undated reserves and outstanding cards reconcile to the displ
     [9100, 4000, null, 7000, 1500, 1500, -500, 5500],
   );
 });
+
+test("Phone menu, calculation rows and accessible info controls", () => {
+  const code = readFileSync(new URL("../docs/app.js", import.meta.url), "utf8");
+  const dialog = {
+    querySelector: () => ({}),
+    setAttribute() {},
+    showModal() {},
+  };
+  const context = {
+    document: {
+      documentElement: { hasAttribute: () => true },
+      querySelector: () => dialog,
+      addEventListener() {},
+    },
+    lucide: { createIcons() {} },
+    localStorage: {},
+  };
+  runInNewContext(code + "\nopenMenu()", context);
+  for (const page of ["Bills", "Transfers", "Statements", "Connections"])
+    assert.ok(dialog.innerHTML.includes("page:" + page));
+  assert.doesNotMatch(dialog.innerHTML, /page:Accounts/);
+  assert.match(
+    runInNewContext('infoButton("flow","Cash flow")', context),
+    /aria-label="Cash flow calculation"/,
+  );
+  const line = runInNewContext('calcRow("<Test>",-0,"<Merchant>")', context);
+  assert.match(line, /&lt;Test&gt;/);
+  assert.match(line, /&lt;Merchant&gt;/);
+  assert.ok(line.includes("$0.00") && !line.includes("-$0.00"));
+});

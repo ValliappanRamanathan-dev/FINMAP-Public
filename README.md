@@ -8,26 +8,26 @@ A single-owner finance app for iPhone and desktop. Track income, spending, trans
 
 Open **FINMAP-Setup.html** in your desktop browser. The wizard guides you through Cloudflare setup, iPhone passkey sign-in and optional Plaid setup in **Connections**. This link always downloads the [latest published installer](https://github.com/ValliappanRamanathan-dev/FINMAP-Public/releases/latest). GitHub’s **Code → Download ZIP** is for developers who want the source code.
 
-<a id="preview-finmap"></a>
-
 ## Find your way around FINMAP
 
 On iPhone, the bottom bar has **Home**, **Insights**, **Accounts**, **Activity** and **Menu**. Open **Menu** for **Bills**, **Moves** (transfers), **Files** (statements, exports and updates) or **Connections**. On a laptop these pages are in the sidebar.
 
 Tap **ⓘ** beside a figure to see the calculation for the selected period. Home shows the monthly ledger. Insights uses posted activity through today. Under **Insights → Cash plan**, choose 7, 30 or 90 days. Safe to spend sets aside planned costs and reserves and excludes future pay. Projected cash includes expected pay and dated cash movements. Both estimates depend on complete balances and bills.
 
+<a id="preview-finmap"></a>
+
 ## Sample data Preview in FINMAP
 
 Explore the iPhone and desktop layouts with sample data. Select a screenshot to see it at full size.
 
 <p align="center">
-  <a href="docs/screenshots/Trialoverview.png"><img src="docs/screenshots/Trialoverview.png" width="24%" alt="Overview — Monthly income, expenses, savings and a six-month cash flow chart"></a>
-  <a href="docs/screenshots/activity.png"><img src="docs/screenshots/activity.png" width="24%" alt="Transactions — Searchable transactions with categories and amounts"></a>
-  <a href="docs/screenshots/bills.png"><img src="docs/screenshots/bills.png" width="24%" alt="Bills — Monthly housing, utilities and subscription payments"></a>
-  <a href="docs/screenshots/review.png"><img src="docs/screenshots/review.png" width="24%" alt="Statement review — Review and categorize imported transactions before saving"></a>
+  <a href="docs/screenshots/overview.png"><img src="docs/screenshots/overview.png" width="24%" alt="Home and the five phone tabs"></a>
+  <a href="docs/screenshots/flow.png"><img src="docs/screenshots/flow.png" width="24%" alt="Cash flow by month"></a>
+  <a href="docs/screenshots/safe.png"><img src="docs/screenshots/safe.png" width="24%" alt="Safe to spend calculation"></a>
+  <a href="docs/screenshots/menu.png"><img src="docs/screenshots/menu.png" width="24%" alt="Menu for bills, moves, files and connections"></a>
 </p>
 
-[Overview](docs/screenshots/Trialoverview.png) · [Transactions](docs/screenshots/activity.png) · [Bills](docs/screenshots/bills.png) · [Statement review](docs/screenshots/review.png)
+[Overview](docs/screenshots/overview.png) · [Cash flow](docs/screenshots/flow.png) · [Safe to spend](docs/screenshots/safe.png) · [Menu](docs/screenshots/menu.png)
 
 [![FINMAP desktop dashboard with cash flow, spending by category and recent transactions](docs/screenshots/desktop.png)](docs/screenshots/desktop.png)
 

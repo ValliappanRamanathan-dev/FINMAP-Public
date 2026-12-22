@@ -8,7 +8,7 @@ const esc = (s) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 const usd = (n, full = false) =>
-  (n / 100).toLocaleString("en-US", {
+  (n === 0 ? 0 : n / 100).toLocaleString("en-US", {
     style: "currency",
     currency: "USD",
     minimumFractionDigits: full || n % 100 ? 2 : 0,
@@ -244,10 +244,11 @@ function explainMetric(key) {
     savings: "Savings = income − net expenses",
   }[key];
   const grouped = new Map();
-  for (const r of rows) {
-    const value = totals([r])[key];
-    if (value) grouped.set(r.cat, (grouped.get(r.cat) || 0) + value);
-  }
+  if (key !== "savings")
+    for (const r of rows) {
+      const value = totals([r])[key];
+      if (value) grouped.set(r.cat, (grouped.get(r.cat) || 0) + value);
+    }
   const lines =
     key === "savings"
       ? netRows(t, name)
@@ -438,8 +439,11 @@ function modal(title, body) {
   dialog.innerHTML =
     `<div class="line"><h2>${title}</h2><button aria-label="Close" data-click="close">${icon("x")}</button></div>` +
     body;
+  dialog.setAttribute("aria-labelledby", "dialog-heading");
+  dialog.querySelector("h2").id = "dialog-heading";
   lucide.createIcons();
   dialog.showModal();
+  dialog.scrollTop = 0;
 }
 function upload() {
   if (testing)
