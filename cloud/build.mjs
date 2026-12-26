@@ -14,6 +14,7 @@ await mkdir("dist", { recursive: true });
 for (const f of [
   "categories.js",
   "insights.js",
+  "spending.js",
   "docs/app.js",
   "docs/style.css",
   "docs/connections.js",

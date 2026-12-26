@@ -65,7 +65,11 @@ async function load() {
       .map((r) => r.date.slice(0, 7))
       .sort()
       .pop() || now;
-  await Promise.all([bankAction("status", null, true), insights.load()]);
+  await Promise.all([
+    bankAction("status", null, true),
+    insights.load(),
+    spendingTools.load(),
+  ]);
   if (bankRows.length)
     month =
       data()

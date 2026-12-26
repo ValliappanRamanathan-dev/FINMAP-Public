@@ -24,7 +24,7 @@ for key,val in {
 assert layout.count('__FINMAP_SITE__')==layout.count('@@ARCHIVE@@')==1
 shared=io.BytesIO()
 with zipfile.ZipFile(shared,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
-    for path in ['SECURITY.md','categories.js','insights.js','docs/app.js','index.html','docs/ledger.js','docs/connections.js','touch.png','icon.png','docs/style.css','app.webmanifest','package-lock.json',
+    for path in ['SECURITY.md','categories.js','insights.js','spending.js','docs/app.js','index.html','docs/ledger.js','docs/connections.js','touch.png','icon.png','docs/style.css','app.webmanifest','package-lock.json',
         'cloud/interface.js','cloud/interface.test.mjs','cloud/access.js','cloud/auth.js','cloud/banks.js','cloud/build.mjs','cloud/headers','cloud/schema.sql','cloud/store.js','cloud/worker.js','cloud/plaid-setup.js','cloud/worker.test.mjs','cloud/updates.js','cloud/updates.test.mjs','cloud/limits.test.mjs',
         'vendor/font.woff2','vendor/icons.js','vendor/lucide@0.468.0.LICENSE','vendor/manrope.LICENSE','vendor/papa.js','vendor/papaparse@5.5.3.LICENSE','vendor/pdf.mjs','vendor/pdf.worker.mjs','vendor/pdfjs-dist@4.10.38.LICENSE']:
         z.write(root/path,'FINMAP/'+path)

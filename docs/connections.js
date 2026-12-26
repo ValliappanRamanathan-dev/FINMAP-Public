@@ -408,6 +408,7 @@ function accountDetails(a) {
  <h2>${esc(a.label)}</h2><strong>${amount}</strong>
  <small>${card ? (a.current < 0 ? "Credit in your favor" : "Current outstanding") : "Current balance"} · Cached</small></div>
  <div class="balance-lines">
+ ${card && isCloud ? `<button class="link" data-spend="statement" data-value="${esc(a.ref)}">${icon("list-checks")} Check statement</button>` : ""}
  ${b.balanceError || b.error ? '<small class="sync-warning">Balance may be stale. Verify with your bank.</small>' : ""}
  ${card ? line("Statement balance", moneyLabel(bill.statement)) + line("Minimum payment", moneyLabel(bill.minimum)) + line("Due date", billDate(bill.due)) : line("Available", moneyLabel(a.available))}
  ${period ? line("Posted spending", moneyLabel(spend)) + `<small>${period.label} · ${rows.length} posted · Transfers excluded</small>` : `<button class="link" data-click="bill:${a.ref}">Set billing cycle dates</button>`}

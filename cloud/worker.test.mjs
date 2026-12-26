@@ -608,3 +608,45 @@ test("Planning data requires authentication, is encrypted separately and rejects
       .ciphertext.includes("Medical invoice"),
   );
 });
+
+test("Category budgets and saved cycles are private and preserve existing records on edits or conflicts", async () => {
+  const e = await env(),
+    secret = random(),
+    cookie = "__Host-finmap=" + secret;
+  await e.DB.prepare("INSERT INTO sessions VALUES(?,?,?)")
+    .bind(await hash(secret), random(), Date.now() + 60000)
+    .run();
+  const value = {
+    budgets: [{ category: "Dining", limit: 20000 }],
+    checks: [
+      {
+        source: "bank/ref",
+        start: "2026-06-01",
+        end: "2026-06-30",
+        opening: 20000,
+        closing: 30000,
+      },
+    ],
+  };
+  assert.equal((await post(e, "spending-settings", {})).status, 401);
+  assert.equal((await post(e, "save-spending-settings", value)).status, 401);
+  const save = (changes) =>
+    post(e, "save-spending-settings", { ...value, rev: 0, ...changes }, cookie);
+  assert.equal(
+    (await save({ budgets: [{ category: "Dining", limit: -1 }] })).status,
+    400,
+  );
+  assert.equal(
+    (await save({ checks: [{ ...value.checks[0], end: "2026-06-31" }] }))
+      .status,
+    400,
+  );
+  assert.equal((await save({})).status, 200);
+  assert.equal((await save({ checks: [] })).status, 409);
+  assert.deepEqual(
+    await (await post(e, "spending-settings", {}, cookie)).json(),
+    { value, rev: 1 },
+  );
+  assert.equal((await read(e, "ledger")).rev, 0);
+  assert.equal((await read(e, "plan")).rev, 0);
+});

@@ -173,7 +173,7 @@ function render() {
             ? (!demo && !testing && !data().length
                 ? `<article class="welcome"><h2>Start your ledger</h2><p>Connect a bank, upload statements or add transactions by hand.</p>${isCloud ? `<button class="primary" data-click="page:Connections">${icon("landmark")} Bank connections</button>` : ""}<div class="line"><button class="link" data-click="edit:-1">${icon("plus")} Add transaction</button><button class="link" data-click="switchMode">Explore sample data</button></div></article>`
                 : "") +
-              cards(t) +
+              cards(t) + (isCloud ? spendingTools.homeAlert() : "") +
               (isCloud
                 ? `<button class="account-link ix-entry" data-click="page:Insights">${icon("sparkles")} Insights <span>Money flow &amp; cash plan ${icon("chevron-right")}</span></button>`
                 : "") +
@@ -396,7 +396,7 @@ function updateSource() {
 }
 function statements() {
   const accounts = [...new Set(at(month).map((r) => r.account))];
-  return `<article><h2>Monthly activity</h2><p>Totals include manual entries. Original files stay on your device.</p>${
+  return `${isCloud?'<article><h2>Card statement check</h2><button class="link" data-spend="statement">Check statement</button></article>':""}<article><h2>Monthly activity</h2><p>Totals include manual entries. Original files stay on your device.</p>${
     accounts
       .map((a) => {
         const rows = at(month).filter((r) => r.account === a);
@@ -664,6 +664,8 @@ async function save(next, importing, m) {
 // Data attributes are inert. Only these explicit UI actions can run.
 if (typeof document !== "undefined") {
   document.addEventListener("click", (event) => {
+    const tool = event.target.closest("button[data-spend]");
+    if (isCloud && tool) return spendingTools.handle(tool.dataset.spend,tool.dataset.value);
     const info = event.target.closest("button[data-info]");
     if (info) return explainMetric(info.dataset.info);
     const insightAction = event.target.closest("button[data-insight]");
@@ -759,6 +761,7 @@ if (typeof document !== "undefined") {
     }
   });
   document.addEventListener("change", ({ target }) => {
+    if (isCloud && target.dataset.trend) return spendingTools.change(target.dataset.trend,target.value);
     if (
       (target.id === "bankCat" || target.dataset.change?.startsWith("cat:")) &&
       target.value === "+"

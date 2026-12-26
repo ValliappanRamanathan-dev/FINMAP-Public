@@ -214,3 +214,39 @@ test("Phone menu, calculation rows and accessible info controls", () => {
   assert.match(line, /&lt;Merchant&gt;/);
   assert.ok(line.includes("$0.00") && !line.includes("-$0.00"));
 });
+
+test("Budget recovery, short final weeks, comparable trends and card checks use posted cents", () => {
+  const paths = ["categories.js", "docs/ledger.js", "spending.js"];
+  const js = paths
+    .map((f) => readFileSync(new URL("../" + f, import.meta.url), "utf8"))
+    .join("\n");
+  const result = runInNewContext(
+    js +
+      `
+    const row=(date,cents,cat="Dining",name="Cafe")=>({date,cents,cat,name});
+    const shift=(n,m)=>new Date(Date.UTC(+m.slice(0,4),+m.slice(-2)-1+n,1)).toISOString().slice(0,7);
+    const rows=[row("2026-06-03",-7000),row("2026-06-08",-3000),{...row("2026-06-08",-2000),pending:true},row("2026-06-09",500),row("2026-06-09",-4000,"Transfers"),row("2026-05-21",-500)];
+    const week=spendingTools.pace(rows,"Dining",20000,"2026-06-08");
+    const last=spendingTools.pace([],"Dining",31000,"2026-01-31");
+    const trend=spendingTools.series(rows,"Dining","2026-06","2026-06-09",3);
+    const check=spendingTools.checkTotals([...rows,row("2026-06-10",-8000,"Transfers","AMEX EPAYMENT"),row("2026-06-11",-250,"Bank fees","Interest")],"2026-06-01","2026-06-30",10000);
+    JSON.stringify([week.target,week.weeklyLeft,week.left,last.target,trend.map(p=>[p.observed,p.count,p.gross,p.credits]),check.charges,check.payments,check.credits,check.closing])
+  `,
+    {},
+  );
+  assert.deepEqual(JSON.parse(result), [
+    3957,
+    957,
+    10000,
+    31000,
+    [
+      [false, 0, 0, 0],
+      [false, 0, 0, 0],
+      [true, 2, 10000, 500],
+    ],
+    14250,
+    8000,
+    500,
+    15750,
+  ]);
+});

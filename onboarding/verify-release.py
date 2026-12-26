@@ -78,7 +78,7 @@ with TemporaryDirectory() as folder, zipfile.ZipFile(archive) as z:
     if commit:
         require(json.loads((app/'dist/version.json').read_text())['release']==build,
                 'Installed version differs from setup')
-    for name in ['index.html','app.js','connections.js','insights.js']:
+    for name in ['index.html','app.js','connections.js','insights.js','spending.js']:
         require(not re.search(r'\son[a-z]+="', (app/'dist'/name).read_text()), 'Inline script handler')
     require("script-src 'self';" in (app/'dist/_headers').read_text(), 'Check app script policy')
 print('Verified generic installer', version)

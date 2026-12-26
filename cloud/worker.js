@@ -106,6 +106,72 @@ export default {
       if (path === "session") return reply({ active: !!session });
       check(session, "Please unlock FINMAP again.", 401);
 
+      if (path === "spending-settings")
+        return reply(
+          await read(env, "spending-settings", { budgets: [], checks: [] }),
+        );
+      if (path === "save-spending-settings") {
+        const { budgets, checks, rev } = body;
+        const amount = (n) => Number.isSafeInteger(n) && Math.abs(n) <= 1e11;
+        const name = (s, max) =>
+          typeof s === "string" && s.trim().length > 0 && s.length <= max;
+        const date = (s) =>
+          typeof s === "string" &&
+          /^\d{4}-\d{2}-\d{2}$/.test(s) &&
+          Number.isFinite(Date.parse(s)) &&
+          new Date(s).toISOString().slice(0, 10) === s;
+        check(
+          Number.isSafeInteger(rev) &&
+            rev >= 0 &&
+            Array.isArray(budgets) &&
+            budgets.length <= 100 &&
+            Array.isArray(checks) &&
+            checks.length <= 1000,
+          "Check the settings size.",
+          400,
+        );
+        const limits = budgets.map((b) => {
+          check(
+            name(b?.category, 100) &&
+              !["Income", "Transfers"].includes(b.category) &&
+              amount(b.limit) &&
+              b.limit > 0,
+            "Check the category and budget amount.",
+            400,
+          );
+          return { category: b.category, limit: b.limit };
+        });
+        check(
+          new Set(limits.map((b) => b.category)).size === limits.length,
+          "Duplicate category budget.",
+          400,
+        );
+        const cycles = checks.map((c) => {
+          check(
+            name(c?.source, 1100) &&
+              date(c.start) &&
+              date(c.end) &&
+              c.start <= c.end &&
+              amount(c.opening) &&
+              amount(c.closing),
+            "Check the statement dates and amounts.",
+            400,
+          );
+          return {
+            source: c.source,
+            start: c.start,
+            end: c.end,
+            opening: c.opening,
+            closing: c.closing,
+          };
+        });
+        return reply({
+          rev: await write(env, "spending-settings", rev, {
+            budgets: limits,
+            checks: cycles,
+          }),
+        });
+      }
       if (path === "plan") return reply(await read(env, "plan", {}));
       if (path === "save-plan") {
         const { reserve, entries, skip, rev } = body;

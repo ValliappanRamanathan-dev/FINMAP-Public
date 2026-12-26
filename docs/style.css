@@ -1171,3 +1171,24 @@ h2 .metric-info { margin-left:0; color:#6141c1 }
  .balance-overview span { padding-right:22px; min-height:28px }
  .balance-overview .metric-info { position:absolute; top:14px; right:7px }
 }
+
+.ix-tabs {width:min(100%,650px);flex-wrap:wrap}
+.budget-intro{background:linear-gradient(115deg,#e3fbf1,#e4e3ff)}
+.budget-intro>small,.budget-card>small{color:#514771}
+.budget-card h3{font-size:24px;margin:12px 0 6px}
+.budget-actions,.trend-controls{display:flex;gap:10px;flex-wrap:wrap}
+.budget-actions button{background:#fff;border:1px solid #d6d0e8}
+.budget-alert{background:#fff0d7;color:#774000;padding:10px;border-radius:12px}
+.budget-alert svg{vertical-align:middle}
+.budget-card progress,.trend-row progress{width:100%;accent-color:#7053cc;height:9px}
+.spend-form{display:grid;gap:12px;padding:8px 2px}
+.spend-form label,.trend-controls label{display:grid;gap:6px;min-width:0}
+.spend-form [hidden]{display:none}
+.spend-form input,.spend-form select,.trend-controls select{width:100%;min-width:0;border:1px solid #cdc8db;background:white;border-radius:10px;padding:9px}
+.spend-form output {display:block}
+.spend-form summary{padding:10px 0;cursor:pointer}
+.trend-controls>*{flex:1;min-width:95px}
+dialog:has(.spend-form){width:min(490px,96vw)}
+.trend-row{display:grid;grid-template-columns:1fr auto;gap:5px;padding:12px 2px;border-bottom:1px solid #e6e0ef}
+.trend-row progress,.trend-row small{grid-column:1/-1}
+@media(max-width:480px){.ix-tabs button{flex:1 1 27%}}

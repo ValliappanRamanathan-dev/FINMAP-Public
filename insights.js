@@ -549,11 +549,11 @@ const insights = (() => {
       (b) =>
         b.error || b.history !== "HISTORICAL_UPDATE_COMPLETE" || b.balanceError,
     );
-    return `<div class="ix-tabs">${["Spending", "Recurring", "Plan"].map((s) => `<button data-insight="${s}" aria-pressed="${s === screen}">${s === "Plan" ? "Cash plan" : s}</button>`).join("")}</div>
+    return `<div class="ix-tabs">${["Spending", "Budgets", "Trends", "Recurring", "Plan"].map((s) => `<button data-insight="${s}" aria-pressed="${s === screen}">${s === "Plan" ? "Cash plan" : s}</button>`).join("")}</div>
   ${preview ? '<div class="sync-warning">Sample workspace · your linked balances and personal plan are hidden.</div>' : ""}
   ${alerts ? '<div class="sync-warning">History or balances may be incomplete. Check Accounts before relying on estimates.</div>' : ""}
   ${unavailable && !preview ? '<div class="sync-warning">Planning settings unavailable. Reopen FINMAP to retry.</div>' : ""}
-  ${screen === "Spending" ? spending(rows, start) : unavailable && !preview ? "" : screen === "Recurring" ? recurring(patterns(rows, start), p) : planning(rows, preview ? [] : allAccounts(), p, start)}
+  ${screen === "Budgets" ? spendingTools.budgets() : screen === "Trends" ? spendingTools.trends() : screen === "Spending" ? spending(rows, start) : unavailable && !preview ? "" : screen === "Recurring" ? recurring(patterns(rows, start), p) : planning(rows, preview ? [] : allAccounts(), p, start)}
   ${items.length ? `<article><h2>Last successful bank refresh</h2>${items.map((b) => `<div class="ix-row"><span>${esc(b.name)}</span><b>${stamp(b.bankUpdated)}</b></div>`).join("")}<small>Plaid transaction timestamps in your local time. FINMAP checks separately.</small></article>` : ""}`;
   }
   function explain(key) {
@@ -654,7 +654,8 @@ const insights = (() => {
     );
   }
   function action(key) {
-    if (["Spending", "Recurring", "Plan"].includes(key)) screen = key;
+    if (["Spending", "Budgets", "Trends", "Recurring", "Plan"].includes(key))
+      screen = key;
     else if (key === "settings") return editPlan();
     else if (key.startsWith("range-")) {
       horizon = Number(key.slice(6));
@@ -684,8 +685,19 @@ const insights = (() => {
     project,
     analyze,
     flowParts,
+    localDay,
+    forecast(days) {
+      if (unavailable && !isPreview()) return null;
+      return project(
+        data(),
+        isPreview() ? [] : allAccounts(),
+        settings(),
+        localDay(),
+        days,
+      );
+    },
     get monthly() {
-      return screen === "Spending";
+      return screen === "Spending" || screen === "Trends";
     },
   };
 })();

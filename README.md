@@ -8,6 +8,14 @@ A single-owner finance app for iPhone and desktop. Track income, spending, trans
 
 Open **FINMAP-Setup.html** in your desktop browser. The wizard guides you through Cloudflare setup, iPhone passkey sign-in and optional Plaid setup in **Connections**. This link always downloads the [latest published installer](https://github.com/ValliappanRamanathan-dev/FINMAP-Public/releases/latest). GitHub’s **Code → Download ZIP** is for developers who want the source code.
 
+## Weekly budgets and statement checks
+
+In **Insights → Budgets**, choose a category and monthly limit. Each seven-day period starting on the first of the month shares the remaining budget according to its length. Posted spending and refunds update this week’s allowance. Home and Budgets show in-app alerts near or over the weekly target.
+
+Use **What if I spend this?** to preview a cash or card purchase against the category and 30-day cash plan. **Insights → Trends** compares monthly net spending, credits, purchase counts and average purchase amounts across 3, 6 or 12 months. The current month compares the same days in each period.
+
+Open **Accounts → Check statement** for a linked card or **Menu → Files → Check statement** for an imported credit card ledger. Choose one activity source and enter opening and closing balances and cycle dates. Review the difference and save the cycle to recheck it later. Saved settings are encrypted in your own database. Calculations use existing posted USD activity.
+
 ## Find your way around FINMAP
 
 On iPhone, the bottom bar has **Home**, **Insights**, **Accounts**, **Activity** and **Menu**. Open **Menu** for **Bills**, **Moves** (transfers), **Files** (statements, exports and updates) or **Connections**. On a laptop these pages are in the sidebar.
