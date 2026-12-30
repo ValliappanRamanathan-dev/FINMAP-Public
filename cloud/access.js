@@ -57,6 +57,7 @@ async function load() {
       ? { ...r, cat: "Transfers" }
       : r,
   );
+  await weeklyReview.identify(own);
   edits = payload.value.overrides;
   demo = false;
   testing = false;
@@ -69,6 +70,7 @@ async function load() {
     bankAction("status", null, true),
     insights.load(),
     spendingTools.load(),
+    weeklyReview.load(),
   ]);
   if (bankRows.length)
     month =
@@ -169,7 +171,13 @@ window.finmapCloud = {
     if (saving) throw Error("Another save is in progress. Try again.");
     saving = true;
     try {
-      const saved = await api("save", { rev, rows, overrides, custom });
+      const saved = await api("save", {
+        rev,
+        rows,
+        overrides,
+        custom,
+        rowIds: true,
+      });
       rev = saved.rev;
       edits = overrides;
     } finally {

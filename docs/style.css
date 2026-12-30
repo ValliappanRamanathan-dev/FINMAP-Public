@@ -1192,3 +1192,15 @@ dialog:has(.spend-form){width:min(490px,96vw)}
 .trend-row{display:grid;grid-template-columns:1fr auto;gap:5px;padding:12px 2px;border-bottom:1px solid #e6e0ef}
 .trend-row progress,.trend-row small{grid-column:1/-1}
 @media(max-width:480px){.ix-tabs button{flex:1 1 27%}}
+
+.weekly-entry{width:100%;display:flex;align-items:center;gap:13px;padding:14px 17px;border-radius:18px;background:linear-gradient(115deg,#243568,#44348d);color:white;text-align:left}
+.weekly-entry span{flex:1}.weekly-entry small,.weekly-entry b,.week-hero small,.week-event small,.week-purchase small{display:block}
+.weekly-entry small,.week-hero small{color:#dfdcff}.weekly-entry:hover{color:white;background:#393476}
+.week-hero{background:linear-gradient(120deg,#283969,#5138a3);color:white}
+.week-hero h2{color:white;margin-top:7px}.week-hero strong{display:block;font-size:34px;margin:10px 0 3px}.week-hero p{color:#fff;line-height:1.5}
+.week-event{padding:14px 0;border-top:1px solid #e5e0ee;overflow-wrap:anywhere}.week-change{display:block;color:#55329b;background:#f1ebff;padding:8px;border-radius:8px}
+.week-purchase{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;padding:10px 2px;border-top:1px solid #e8e2f0;overflow-wrap:anywhere}.week-purchase button{justify-self:start}
+section details summary{cursor:pointer}.taggable-row>button.link{margin:-3px 0 5px 4px;padding:5px 10px;font-size:12px;background:#f2edff;max-width:96%;overflow-wrap:anywhere}
+
+.week-layout{display:grid;gap:16px}.week-layout article{min-width:0;margin:0}
+@media(min-width:1000px){.week-layout{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.week-layout article:first-child,.week-layout article:nth-child(2){align-self:stretch}.week-layout article:last-child{grid-column:1/-1}}

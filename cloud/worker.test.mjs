@@ -650,3 +650,73 @@ test("Category budgets and saved cycles are private and preserve existing record
   assert.equal((await read(e, "ledger")).rev, 0);
   assert.equal((await read(e, "plan")).rev, 0);
 });
+
+test("Weekly annotations require owner login, preserve other records and reject stale settings", async () => {
+  const e = await env(),
+    secret = random(),
+    cookie = "__Host-finmap=" + secret;
+  await e.DB.prepare("INSERT INTO sessions VALUES(?,?,?)")
+    .bind(await hash(secret), random(), Date.now() + 60000)
+    .run();
+  const row = {
+    name: "Lunch",
+    cat: "Dining",
+    date: "2026-06-09",
+    cents: -1200,
+    account: "Sample",
+  };
+  const saved = {
+    tags: { "bank:fake-id": ["after work"] },
+    dismissed: ["low-check"],
+    large: 35000,
+    low: 1000,
+  };
+  const save = (extra) =>
+    post(e, "save-weekly-review", { ...saved, rev: 0, ...extra }, cookie);
+  for (const route of ["weekly-review", "save-weekly-review"])
+    assert.equal((await post(e, route, {})).status, 401);
+  assert.equal(
+    (await post(e, "save", { rows: [row], overrides: {}, rev: 0 }, cookie))
+      .status,
+    200,
+  );
+  assert.equal(
+    (await save({ tags: { "bank:1": ["a".repeat(33)] } })).status,
+    400,
+  );
+  assert.equal((await save({ low: -1 })).status, 400);
+  assert.equal((await save({})).status, 200);
+  assert.equal((await save({ dismissed: [] })).status, 409);
+  assert.deepEqual(await (await post(e, "weekly-review", {}, cookie)).json(), {
+    value: saved,
+    rev: 1,
+  });
+  assert.deepEqual((await read(e, "ledger")).value.rows, [row]);
+  assert.equal((await read(e, "spending-settings")).rev, 0);
+  const identified = { ...row, rid: crypto.randomUUID() };
+  const ledger = { rev: 1, rows: [identified], rowIds: true, overrides: {} };
+  assert.equal(
+    (
+      await post(
+        e,
+        "save",
+        { ...ledger, rows: [identified, identified] },
+        cookie,
+      )
+    ).status,
+    400,
+  );
+  assert.equal((await post(e, "save", ledger, cookie)).status, 200);
+  assert.equal(
+    (
+      await post(
+        e,
+        "save",
+        { ...ledger, rev: 2, rowIds: false, rows: [row] },
+        cookie,
+      )
+    ).status,
+    409,
+  );
+  assert.deepEqual((await read(e, "ledger")).value.rows, [identified]);
+});

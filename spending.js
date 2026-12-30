@@ -466,6 +466,7 @@ const spendingTools = (() => {
   return {
     load,
     homeAlert,
+    activeBudgets: () => (available || preview()) ? book().budgets : [],
     budgets,
     trends,
     handle,

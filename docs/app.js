@@ -60,6 +60,7 @@ const sample = Array.from({ length: 7 }, (_, j) =>
   ].map(([name, amount, cat, d], i) => ({
     name,
     cat,
+    rid: "sample-"+j+"-"+i,
     date: shift(-j, now) + "-" + String(d).padStart(2, "0"),
     account: i % 2 ? "Everyday Visa" : "Checking",
     cents: Math.round(
@@ -173,7 +174,7 @@ function render() {
             ? (!demo && !testing && !data().length
                 ? `<article class="welcome"><h2>Start your ledger</h2><p>Connect a bank, upload statements or add transactions by hand.</p>${isCloud ? `<button class="primary" data-click="page:Connections">${icon("landmark")} Bank connections</button>` : ""}<div class="line"><button class="link" data-click="edit:-1">${icon("plus")} Add transaction</button><button class="link" data-click="switchMode">Explore sample data</button></div></article>`
                 : "") +
-              cards(t) + (isCloud ? spendingTools.homeAlert() : "") +
+              cards(t) + (isCloud ? weeklyReview.home()+spendingTools.homeAlert() : "") +
               (isCloud
                 ? `<button class="account-link ix-entry" data-click="page:Insights">${icon("sparkles")} Insights <span>Money flow &amp; cash plan ${icon("chevron-right")}</span></button>`
                 : "") +
@@ -338,7 +339,9 @@ function table(rows, limit) {
       .slice(0, limit)
       .map((r) => {
         const [_, ic, c] = categories[r.cat] || categories.Other;
-        return `<button class="row" data-click="edit:${data().indexOf(r)}"><b style="background:${c}22;color:${c}">${icon(ic)}</b><span>${esc(r.name)}</span><small>${new Date(r.date + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })}</small><small>${dot(c)}${esc(r.cat)}</small><small>${esc(r.account)}</small><b style="color:${r.cents > 0 ? "#078565" : "inherit"}">${r.cents > 0 ? "+" : ""}${usd(r.cents, true)}</b></button>`;
+        const line = `<button class="row" data-click="edit:${data().indexOf(r)}"><b style="background:${c}22;color:${c}">${icon(ic)}</b><span>${esc(r.name)}</span><small>${new Date(r.date + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })}</small><small>${dot(c)}${esc(r.cat)}</small><small>${esc(r.account)}</small><b style="color:${r.cents > 0 ? "#078565" : "inherit"}">${r.cents > 0 ? "+" : ""}${usd(r.cents, true)}</b></button>`;
+        const tag = isCloud && view==="Transactions" ? weeklyReview.tagButton(r) : "";
+        return tag ? `<div class="taggable-row">${line}${tag}</div>` : line;
       })
       .join("") ||
     "<p>No transactions here yet. Upload a statement or select another month.</p>"
@@ -570,6 +573,7 @@ function review(message) {
     );
     if (add.some((r) => !r.name || !r.cents || !r.account))
       return alert("Enter a name, account and nonzero amount.");
+    if(isCloud) for(const r of add) r.rid ||= crypto.randomUUID();
     const next = importing ? [...own, ...add] : [...(demo ? sample : own)];
     if (!importing) next.splice(editing < 0 ? next.length : editing, 1, ...add);
     save(
@@ -664,6 +668,8 @@ async function save(next, importing, m) {
 // Data attributes are inert. Only these explicit UI actions can run.
 if (typeof document !== "undefined") {
   document.addEventListener("click", (event) => {
+    const weekly = event.target.closest("button[data-week]");
+    if(isCloud && weekly) return weeklyReview.action(weekly.dataset.week,weekly.dataset.key);
     const tool = event.target.closest("button[data-spend]");
     if (isCloud && tool) return spendingTools.handle(tool.dataset.spend,tool.dataset.value);
     const info = event.target.closest("button[data-info]");

@@ -8,6 +8,14 @@ A single-owner finance app for iPhone and desktop. Track income, spending, trans
 
 Open **FINMAP-Setup.html** in your desktop browser. The wizard guides you through Cloudflare setup, iPhone passkey sign-in and optional Plaid setup in **Connections**. This link always downloads the [latest published installer](https://github.com/ValliappanRamanathan-dev/FINMAP-Public/releases/latest). GitHub’s **Code → Download ZIP** is for developers who want the source code.
 
+## Weekly spending review
+
+Open **Home → Weekly spending review** or **Insights → Review**. Compare net posted spending with the same number of days one week earlier. The budget closest to its weekly target appears first. Expand category activity to review purchases and refunds, or preview another purchase.
+
+Subscription changes compare the two latest posted charges in each detected subscription stream. The yearly difference assumes the new price repeats at the observed frequency. Review the dates and account before treating a change as permanent.
+
+Add up to four spending tags from the review or **Activity**. Weekly tag totals include the full purchase in each assigned tag. **Items to check** includes recent uncategorized or large purchases, subscription increases and low reported cash balances. Set your own thresholds, mark items reviewed, or restore them. Notes and review preferences stay encrypted in your installation. All four features use existing posted data.
+
 ## Weekly budgets and statement checks
 
 In **Insights → Budgets**, choose a category and monthly limit. Each seven-day period starting on the first of the month shares the remaining budget according to its length. Posted spending and refunds update this week’s allowance. Home and Budgets show in-app alerts near or over the weekly target.
@@ -29,15 +37,15 @@ Tap **ⓘ** beside a figure to see the calculation for the selected period. Home
 Explore the iPhone and desktop layouts with sample data. Select a screenshot to see it at full size.
 
 <p align="center">
-  <a href="docs/screenshots/overview.png"><img src="docs/screenshots/overview.png" width="24%" alt="Home and the five phone tabs"></a>
-  <a href="docs/screenshots/flow.png"><img src="docs/screenshots/flow.png" width="24%" alt="Cash flow by month"></a>
-  <a href="docs/screenshots/safe.png"><img src="docs/screenshots/safe.png" width="24%" alt="Safe to spend calculation"></a>
-  <a href="docs/screenshots/menu.png"><img src="docs/screenshots/menu.png" width="24%" alt="Menu for bills, moves, files and connections"></a>
+  <a href="docs/screenshots/weekly-review.png"><img src="docs/screenshots/weekly-review.png" width="24%" alt="Weekly review with the dining budget and leading merchant"></a>
+  <a href="docs/screenshots/subscription-changes.png"><img src="docs/screenshots/subscription-changes.png" width="24%" alt="Two monthly charges and annual price impact"></a>
+  <a href="docs/screenshots/spending-tags.png"><img src="docs/screenshots/spending-tags.png" width="24%" alt="Adding spending context to one purchase"></a>
+  <a href="docs/screenshots/items-to-check.png"><img src="docs/screenshots/items-to-check.png" width="24%" alt="Review queue with a low balance and uncategorized purchase"></a>
 </p>
 
-[Overview](docs/screenshots/overview.png) · [Cash flow](docs/screenshots/flow.png) · [Safe to spend](docs/screenshots/safe.png) · [Menu](docs/screenshots/menu.png)
+[Home](docs/screenshots/overview.png) · [Weekly review](docs/screenshots/weekly-review.png) · [Subscription changes](docs/screenshots/subscription-changes.png) · [Spending tags](docs/screenshots/spending-tags.png) · [Items to check](docs/screenshots/items-to-check.png)
 
-[![FINMAP desktop dashboard with cash flow, spending by category and recent transactions](docs/screenshots/desktop.png)](docs/screenshots/desktop.png)
+[![Desktop weekly review using fictional transactions](docs/screenshots/weekly-desktop.png)](docs/screenshots/weekly-desktop.png)
 
 ## Start here
 

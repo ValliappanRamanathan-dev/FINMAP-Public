@@ -250,3 +250,25 @@ test("Budget recovery, short final weeks, comparable trends and card checks use 
     15750,
   ]);
 });
+
+test("Weekly comparison respects month boundaries, refunds and pending transfers", () => {
+  const source = readFileSync(new URL("../weekly.js", import.meta.url), "utf8");
+  const week = runInNewContext(
+    source +
+      `
+ const rows=[
+ ["2026-06-24","Dining",-1600],["2026-06-25","Dining",-600],
+ ["2026-06-26","Dining",-500],["2026-07-01","Dining",-2500],
+ ["2026-07-02","Dining",400],["2026-07-02","Transfers",-90000],
+ ["2026-07-02","Income",125000],["2026-07-03","Dining",-100]
+ ].map(([date,cat,cents])=>({date,cat,cents}));
+ rows.push({...rows[3],pending:true});
+ weeklyReview.period(rows,"2026-07-02")
+ `,
+    { categoryType: (c) => c },
+  );
+  assert.deepEqual(
+    [week.start, week.previous, week.priorEnd, week.net, week.before],
+    ["2026-07-01", "2026-06-24", "2026-06-25", 2100, 2200],
+  );
+});

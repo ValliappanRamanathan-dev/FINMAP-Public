@@ -28,7 +28,8 @@ function ledger(body) {
     "Invalid ledger",
     400,
   );
-  const rows = body.rows.map(({ name, account, date, cat, cents }) => {
+  const ids = new Set();
+  const rows = body.rows.map(({ name, account, date, cat, cents, rid }) => {
     check(
       [name, account].every(
         (s) => typeof s === "string" && s.trim() && s.length <= 1024,
@@ -40,7 +41,19 @@ function ledger(body) {
       "Check transaction details.",
       400,
     );
-    return { name, account, date, cat, cents };
+    if (rid !== undefined || body.rowIds) {
+      check(
+        typeof rid === "string" &&
+          /^(?:[a-f0-9]{64}|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/.test(
+            rid,
+          ) &&
+          !ids.has(rid),
+        "Reload and check transaction IDs.",
+        400,
+      );
+      ids.add(rid);
+    }
+    return { name, account, date, cat, cents, ...(rid ? { rid } : {}) };
   });
   check(
     Object.values(body.overrides).every((c) => categories.has(c)),
@@ -106,6 +119,64 @@ export default {
       if (path === "session") return reply({ active: !!session });
       check(session, "Please unlock FINMAP again.", 401);
 
+      if (path === "weekly-review")
+        return reply(
+          await read(env, "weekly-review", {
+            tags: {},
+            dismissed: [],
+            large: 25000,
+            low: 10000,
+          }),
+        );
+      if (path === "save-weekly-review") {
+        const { rev, tags, dismissed, large, low } = body;
+        const threshold = (n) => Number.isSafeInteger(n) && n >= 0 && n <= 1e11;
+        check(
+          Number.isSafeInteger(rev) &&
+            rev >= 0 &&
+            threshold(large) &&
+            threshold(low),
+          "Check review thresholds.",
+          400,
+        );
+        check(
+          tags &&
+            typeof tags === "object" &&
+            !Array.isArray(tags) &&
+            Object.keys(tags).length <= 5000 &&
+            Array.isArray(dismissed) &&
+            dismissed.length <= 2000 &&
+            dismissed.every(
+              (k) => typeof k === "string" && k.length > 0 && k.length <= 2048,
+            ),
+          "Check review size.",
+          400,
+        );
+        for (const [id, list] of Object.entries(tags)) {
+          check(
+            /^(bank|row):/.test(id) &&
+              id.length <= 1024 &&
+              Array.isArray(list) &&
+              list.length <= 4 &&
+              list.every(
+                (t) =>
+                  typeof t === "string" &&
+                  t.trim().length > 0 &&
+                  t.length <= 32,
+              ),
+            "Check spending tags.",
+            400,
+          );
+        }
+        return reply({
+          rev: await write(env, "weekly-review", rev, {
+            tags,
+            dismissed,
+            large,
+            low,
+          }),
+        });
+      }
       if (path === "spending-settings")
         return reply(
           await read(env, "spending-settings", { budgets: [], checks: [] }),
@@ -220,6 +291,11 @@ export default {
       if (path === "load")
         return reply(await read(env, "ledger", { rows: [], overrides: {} }));
       if (path === "save") {
+        if (
+          !body.rowIds &&
+          (await read(env, "ledger"))?.value?.rows?.some((r) => r.rid)
+        )
+          check(false, "Reload FINMAP to preserve transaction tags.", 409);
         // A tab open before this release cannot erase newer category definitions.
         if (
           body.custom === undefined &&
