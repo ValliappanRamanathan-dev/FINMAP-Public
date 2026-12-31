@@ -467,6 +467,8 @@ test("Accounts sync uses cached balances, tracks pending to posted, and never st
   assert.equal(b.pending.length, 1);
   assert.equal(b.history, "INITIAL_UPDATE_COMPLETE");
   assert.equal(a.current, 260000);
+  const observed = (await (await send("balance-history")).json()).series[a.ref];
+  assert.deepEqual(Object.values(observed), [260000]);
   assert.equal(b.bankUpdated, "2026-04-03T22:00:00Z");
   assert.deepEqual(paths, ["/transactions/sync", "/accounts/get", "/item/get"]);
   assert.doesNotMatch(JSON.stringify(initial), /private-token|private-id/);
@@ -719,4 +721,60 @@ test("Weekly annotations require owner login, preserve other records and reject 
     409,
   );
   assert.deepEqual((await read(e, "ledger")).value.rows, [identified]);
+});
+
+test("Balance history keeps daily observations and scenario edits are isolated and revision checked", async () => {
+  const e = await env(),
+    secret = random(),
+    cookie = "__Host-finmap=" + secret;
+  await e.DB.prepare("INSERT INTO sessions VALUES(?,?,?)")
+    .bind(await hash(secret), random(), Date.now() + 60000)
+    .run();
+  const { recordBalances } = await import("./banks.js");
+  const checked = Date.parse("2026-06-12T12:00:00Z") / 1000;
+  for (const [seconds, current] of [
+    [0, 500],
+    [-10, 450],
+    [10, 600],
+    [86400, 700],
+  ])
+    await recordBalances(e, [
+      { ref: "sample", current, checked: checked + seconds },
+    ]);
+  const { value: days } = await read(e, "balance-history:sample");
+  assert.deepEqual(
+    Object.values(days).map((x) => x[1]),
+    [600, 700],
+  );
+  for (const route of [
+    "balance-history",
+    "recurring-scenario",
+    "save-recurring-scenario",
+  ])
+    assert.equal((await post(e, route, {})).status, 401);
+  assert.deepEqual(
+    await (await post(e, "balance-history", {}, cookie)).json(),
+    { series: {} },
+  );
+  const scenario = {
+    title: "Less takeout",
+    direction: "save",
+    amount: 2500,
+    freq: "monthly",
+    start: "2026-01-31",
+    days: 90,
+  };
+  const save = (changes) =>
+    post(
+      e,
+      "save-recurring-scenario",
+      { ...scenario, rev: 0, ...changes },
+      cookie,
+    );
+  assert.equal((await save({ start: "2026-02-31" })).status, 400);
+  assert.equal((await save({})).status, 200);
+  assert.equal((await save({ amount: 3500 })).status, 409);
+  assert.deepEqual((await read(e, "recurring-scenario")).value, scenario);
+  for (const id of ["ledger", "plan", "spending-settings"])
+    assert.equal((await read(e, id)).rev, 0);
 });

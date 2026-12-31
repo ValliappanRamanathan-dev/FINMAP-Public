@@ -370,7 +370,7 @@ const insights = (() => {
     const compare = month === start.slice(0, 7) ? "the same days in" : "";
     return `<div class="ix-columns"><div class="ix-stack"><article class="ix-hero">
    <span>${icon("sparkles")} ${label(month)}${infoButton("net", "Monthly surplus or shortfall")}</span><h2>${amount(Math.abs(r.savings))} ${r.savings < 0 ? "shortfall" : "surplus"}</h2>
-   <div class="ix-row">Income <b>${amount(r.income)}</b></div><div class="ix-row">Net spending <b>${amount(r.expenses)}</b></div></article>
+   <div class="ix-row">Income <b>${amount(r.income)}</b></div><div class="ix-row">Net spending <b>${outlook.drill("Net spending",r.current,amount(r.expenses),label(month))}</b></div></article>
    <article><h2>What changed?</h2>
    ${
      !r.current.length
@@ -475,7 +475,7 @@ const insights = (() => {
         ),
       )
       .join(" ");
-    return `<div class="ix-row ix-controls"><div>${[7, 30, 90].map((n) => `<button data-insight="range-${n}" aria-pressed="${n === horizon}">${n} days</button>`).join("")}</div>${button("settings", icon("sliders-horizontal") + " Plan settings")}</div>
+    return `<div class="budget-actions">${outlook.action("scenario","Recurring what if") + outlook.action("debt","Compare debt payments")}</div><div class="ix-row ix-controls"><div>${[7, 30, 90].map((n) => `<button data-insight="range-${n}" aria-pressed="${n === horizon}">${n} days</button>`).join("")}</div>${button("settings", icon("sliders-horizontal") + " Plan settings")}</div>
    <div class="ix-columns"><article class="ix-hero"><span>${icon("wallet")} Safe to spend · estimate${infoButton("safe", "Safe to spend")}</span><h2>${f.safe === null ? "Enter your cash" : amount(Math.max(0, f.safe))}</h2>
    ${f.safe < 0 ? `<p>${amount(-f.safe)} below your target</p>` : ""}
    ${moneyRow(p.cash == null ? "Linked cash" : "Cash entered", f.cash)}${moneyRow("Expected outflows", -f.bills)}${f.unallocated ? moneyRow("Undated card reserve", -f.unallocated) : ""}${moneyRow("Savings reserve", -p.reserve)}

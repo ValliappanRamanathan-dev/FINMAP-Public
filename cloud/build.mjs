@@ -16,6 +16,7 @@ for (const f of [
   "insights.js",
   "spending.js",
   "weekly.js",
+  "outlook.js",
   "docs/app.js",
   "docs/style.css",
   "docs/connections.js",

@@ -224,10 +224,19 @@ const weeklyReview = (() => {
     const leading = [...merchants]
       .filter(([, n]) => n > 0)
       .sort((a, b) => b[1] - a[1])[0];
-    return `<article class="week-hero"><small>${shortDay(week.start)} – ${shortDay(date)} · week to date</small><h2>Weekly spending review</h2><strong>${dollars(week.net)}</strong><small>Net posted spending across categories</small>${comparison(week)}</article>
+    return `<article class="week-hero"><small>${shortDay(week.start)} – ${shortDay(date)} · week to date</small><h2>Weekly spending review</h2><strong>${outlook.drill("Weekly spending", week.current, dollars(week.net), week.start + " – " + date)}</strong><small>Net posted spending across categories</small>${comparison(week)}</article>
     <article><div class="line"><h2>${esc(f?.category || "Weekly activity")}</h2>${p ? "<small>Budget in focus</small>" : ""}</div>
     ${p ? calcRow(p.weeklyLeft < 0 ? "Over weekly target" : "Left this week", Math.abs(p.weeklyLeft), "Weekly target " + dollars(p.target), true) : ""}
-    ${leading ? `<p><b>${esc(leading[0])}</b> accounts for ${dollars(leading[1])} of net ${esc(f.category.toLowerCase())} spending this week.</p>` : "<p>No posted purchases for this category during the period.</p>"}
+    ${
+      leading
+        ? `<p><b>${esc(leading[0])}</b> accounts for ${outlook.drill(
+            leading[0],
+            categoryRows.filter((r) => r.name === leading[0]),
+            dollars(leading[1]),
+            week.start + " – " + date,
+          )} of net ${esc(f.category.toLowerCase())} spending this week.</p>`
+        : "<p>No posted purchases for this category during the period.</p>"
+    }
     ${top ? `<details><summary>See ${esc(f.category)} activity (${categoryRows.length})</summary>${categoryRows.map(purchase).join("")}</details>` : ""}
     <div class="budget-actions">${button("preview", "Preview a purchase", f?.category || "Dining")}${button("budgets", "Weekly budgets")}</div></article>`;
   }
@@ -354,7 +363,15 @@ const weeklyReview = (() => {
     return `<article><h2>Spending context</h2><p>${tagged} of ${purchases.length} purchases tagged this week. Each tag includes the full purchase amount.</p>
     ${[...totals]
       .sort((a, b) => b[1] - a[1])
-      .map(([t, n]) => calcRow(t, n))
+      .map(
+        ([t, n]) =>
+          `<div class="calc-row"><span>${esc(t)}</span>${outlook.drill(
+            t,
+            purchases.filter((r) => tags(r).includes(t)),
+            dollars(n),
+            week.start + " – " + week.end,
+          )}</div>`,
+      )
       .join("")}
     ${purchases.length ? `<details><summary>Tag this week’s purchases</summary>${purchases.map(purchase).join("")}</details>` : ""}</article>`;
   }

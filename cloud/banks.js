@@ -188,6 +188,7 @@ export function applyPage(bank, page) {
     bank.history = page.transactions_update_status;
 }
 async function details(env, b) {
+  let observations = [];
   const params = { access_token: b.token };
   try {
     const { accounts } = await call(env, "accounts/get", params);
@@ -195,6 +196,18 @@ async function details(env, b) {
     const active = new Set(accounts.map((a) => a.account_id));
     for (const [id, a] of Object.entries(b.accounts))
       a.inactive = !active.has(id);
+    observations = accounts
+      .filter(
+        (a) =>
+          a.balances?.iso_currency_code === "USD" &&
+          Number.isSafeInteger(centsOf(a.balances.current)) &&
+          b.accounts[a.account_id]?.ref,
+      )
+      .map((a) => ({
+        ref: b.accounts[a.account_id].ref,
+        current: centsOf(a.balances.current),
+        checked: b.accounts[a.account_id].checked,
+      }));
     b.balanceError = false;
   } catch {
     b.balanceError = true;
@@ -246,6 +259,39 @@ async function details(env, b) {
   } catch {
     b.statusError = true;
   }
+  return observations;
+}
+// Each account's observations are encrypted separately from its bank link.
+export async function recordBalances(env, observations) {
+  for (const { ref, current, checked } of observations) {
+    const id = "balance-history:" + ref,
+      day = new Date(checked * 1000).toISOString().slice(0, 10);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const record = await read(env, id, {});
+      if (record.value[day]?.[0] >= checked) break;
+      try {
+        await write(env, id, record.rev, {
+          ...record.value,
+          [day]: [checked, current],
+        });
+        break;
+      } catch (e) {
+        if (e.status !== 409 || attempt === 2) throw e;
+      }
+    }
+  }
+}
+export async function balanceHistory(env) {
+  const groups = await bankList(env),
+    series = Object.create(null);
+  for (const { value } of groups)
+    for (const a of publicAccounts(value)) {
+      const { value: days } = await read(env, "balance-history:" + a.ref, {});
+      series[a.ref] = Object.fromEntries(
+        Object.entries(days).map(([d, pair]) => [d, pair[1]]),
+      );
+    }
+  return { series };
 }
 function validDate(x) {
   return (
@@ -294,7 +340,8 @@ export async function sync(env, initialOnly = false) {
         Date.now() / 1000 - value.synced < 15)
     )
       continue;
-    let next;
+    let next,
+      observations = [];
     for (let attempt = 0; attempt < 3; attempt++) {
       next = structuredClone(value);
       try {
@@ -339,7 +386,7 @@ export async function sync(env, initialOnly = false) {
             next.pendingIncomplete = true;
           }
         }
-        await details(env, next);
+        observations = await details(env, next);
         for (const row of Object.values(next.rows)) {
           if (row.ref) continue;
           const matches = Object.values(next.accounts).filter(
@@ -364,6 +411,13 @@ export async function sync(env, initialOnly = false) {
       }
     }
     await write(env, key, rev, next);
+    if (!next.error && observations.length) {
+      try {
+        await recordBalances(env, observations);
+      } catch {
+        console.warn("Daily balance history could not be recorded.");
+      }
+    }
   }
 }
 export async function banking(env, path, body) {
@@ -444,6 +498,11 @@ export async function banking(env, path, body) {
     await env.DB.prepare("DELETE FROM records WHERE id=?")
       .bind("bank:" + b.id)
       .run();
+    for (const a of Object.values(b.accounts || {}))
+      if (a.ref)
+        await env.DB.prepare("DELETE FROM records WHERE id=?")
+          .bind("balance-history:" + a.ref)
+          .run();
   } else if (path === "bill") {
     await saveBill(env, body);
   } else if (path === "sync" || path === "initial-sync") {

@@ -272,3 +272,29 @@ test("Weekly comparison respects month boundaries, refunds and pending transfers
     ["2026-07-01", "2026-06-24", "2026-06-25", 2100, 2200],
   );
 });
+
+test("Payoff and recurring scenarios handle zero interest, inadequate payments and calendar month ends", () => {
+  const source = readFileSync(
+    new URL("../outlook.js", import.meta.url),
+    "utf8",
+  );
+  const result = runInNewContext(
+    source +
+      `
+ const shift=(n,m)=>new Date(Date.UTC(+m.slice(0,4),+m.slice(-2)-1+n,1)).toISOString().slice(0,7);
+ JSON.stringify([outlook.payoff(120000,0,10000),outlook.payoff(120000,21.99,15000),!!outlook.payoff(120000,24,2000).reason,
+ outlook.occurrences("2024-01-31","monthly","2024-02-01","2024-04-30"),outlook.occurrences("2025-01-01","fortnight","2026-06-08","2026-06-20"),
+ outlook.rangeStart("qtd","2026-04-15"),outlook.rangeStart("14d","2026-01-05")])
+ `,
+    {},
+  );
+  assert.deepEqual(JSON.parse(result), [
+    { months: 12, interest: 0 },
+    { months: 9, interest: 10974 },
+    true,
+    ["2024-02-29", "2024-03-31", "2024-04-30"],
+    ["2026-06-17"],
+    "2026-04-01",
+    "2025-12-23",
+  ]);
+});

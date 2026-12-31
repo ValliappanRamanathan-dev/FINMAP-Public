@@ -8,6 +8,14 @@ A single-owner finance app for iPhone and desktop. Track income, spending, trans
 
 Open **FINMAP-Setup.html** in your desktop browser. The wizard guides you through Cloudflare setup, iPhone passkey sign-in and optional Plaid setup in **Connections**. This link always downloads the [latest published installer](https://github.com/ValliappanRamanathan-dev/FINMAP-Public/releases/latest). GitHub’s **Code → Download ZIP** is for developers who want the source code.
 
+## Balances, payoff and recurring scenarios
+
+**Accounts → Account balance history** plots daily observed USD balances for linked checking, savings and credit cards. Choose an individual account or tracked cash less card balances. Each successful existing balance sync supplies at most one closing observation per account per UTC date. A cached observation may be available immediately. Missing days appear as gaps. Charts offer 7, 14, 30 and 90 days, quarter to date, one year, three years and all available history.
+
+**Accounts → Compare debt payments** estimates interest and payoff time for a fixed balance, APR and monthly payment, with an optional extra monthly payment. **Insights → Cash plan → Recurring what if** compares baseline cash with saving or spending a fixed amount weekly, every two weeks or monthly. Save a scenario to reopen it on your own site.
+
+Tap underlined expense totals on Home, Insights, weekly reviews, budgets or account cards to see the purchases, refunds, dates, accounts and categories included. In **Insights → Trends**, change the chart range or tap an individual bar. These tools use existing transaction and cached balance access.
+
 ## Weekly spending review
 
 Open **Home → Weekly spending review** or **Insights → Review**. Compare net posted spending with the same number of days one week earlier. The budget closest to its weekly target appears first. Expand category activity to review purchases and refunds, or preview another purchase.
@@ -37,15 +45,15 @@ Tap **ⓘ** beside a figure to see the calculation for the selected period. Home
 Explore the iPhone and desktop layouts with sample data. Select a screenshot to see it at full size.
 
 <p align="center">
-  <a href="docs/screenshots/weekly-review.png"><img src="docs/screenshots/weekly-review.png" width="24%" alt="Weekly review with the dining budget and leading merchant"></a>
-  <a href="docs/screenshots/subscription-changes.png"><img src="docs/screenshots/subscription-changes.png" width="24%" alt="Two monthly charges and annual price impact"></a>
-  <a href="docs/screenshots/spending-tags.png"><img src="docs/screenshots/spending-tags.png" width="24%" alt="Adding spending context to one purchase"></a>
-  <a href="docs/screenshots/items-to-check.png"><img src="docs/screenshots/items-to-check.png" width="24%" alt="Review queue with a low balance and uncategorized purchase"></a>
+  <a href="docs/screenshots/balance-history.png"><img src="docs/screenshots/balance-history.png" width="24%" alt="Observed bank and card balances over time"></a>
+  <a href="docs/screenshots/debt-payoff.png"><img src="docs/screenshots/debt-payoff.png" width="24%" alt="Payoff month and interest for two monthly payment amounts"></a>
+  <a href="docs/screenshots/recurring-scenario.png"><img src="docs/screenshots/recurring-scenario.png" width="24%" alt="Baseline cash compared with spending less every week"></a>
+  <a href="docs/screenshots/expense-breakdown.png"><img src="docs/screenshots/expense-breakdown.png" width="24%" alt="Monthly expenses reconciled to purchases and a refund"></a>
 </p>
 
-[Home](docs/screenshots/overview.png) · [Weekly review](docs/screenshots/weekly-review.png) · [Subscription changes](docs/screenshots/subscription-changes.png) · [Spending tags](docs/screenshots/spending-tags.png) · [Items to check](docs/screenshots/items-to-check.png)
+[Expense chart on iPhone](docs/screenshots/expense-history.png) · [Weekly review](docs/screenshots/weekly-review.png) · [Subscription changes](docs/screenshots/subscription-changes.png) · [Home](docs/screenshots/overview.png)
 
-[![Desktop weekly review using fictional transactions](docs/screenshots/weekly-desktop.png)](docs/screenshots/weekly-desktop.png)
+[![Desktop expense chart with selectable range and monthly comparisons](docs/screenshots/expense-history-desktop.png)](docs/screenshots/expense-history-desktop.png)
 
 ## Start here
 

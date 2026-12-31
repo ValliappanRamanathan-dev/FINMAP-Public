@@ -123,7 +123,7 @@ const spendingTools = (() => {
   function budgets() {
     const date = today(),
       m = date.slice(0, 7);
-    const header = `<article class="budget-intro"><small>${label(m)}</small><h2>Weekly budgets</h2><p>Set a monthly amount. Each week starts with a share of what remains, weighted by the days left in the month.</p><div class="budget-actions">${action("limit", icon("plus") + " Set category budget")}${action("whatif", "What if I spend this?")}</div></article>`;
+    const header = `<article class="budget-intro"><small>${label(m)}</small><h2>Weekly budgets</h2><p>Set a monthly amount. Each week starts with a share of what remains, weighted by the days left in the month.</p><div class="budget-actions">${outlook.action("scenario", "Recurring what if")}${action("limit", icon("plus") + " Set category budget")}${action("whatif", "What if I spend this?")}</div></article>`;
     if (!preview() && !available)
       return "<article>Budget settings are unavailable. Reopen FINMAP to retry.</article>";
     return (
@@ -137,7 +137,21 @@ const spendingTools = (() => {
       <h3>${usd(Math.abs(p.weeklyLeft), true)} ${p.weeklyLeft < 0 ? "over this week" : "left this week"}</h3>
       <progress max="${Math.max(1, p.target)}" value="${Math.max(0, p.week)}" aria-label="Weekly target used"></progress>
       ${warning ? `<p class="budget-alert" role="status">${icon("bell")} ${warning}</p>` : ""}
-      ${calcRow("Spent this week", p.week)}${calcRow("Spent this month", p.spent, "Monthly budget " + usd(limit, true))}${calcRow(p.left < 0 ? "Over monthly budget" : "Left this month", Math.abs(p.left))}
+      ${["week", "month"]
+        .map((part) => {
+          const included = data().filter(
+            (r) =>
+              posted(r) &&
+              r.cat === category &&
+              r.date.startsWith(m) &&
+              r.date <= date &&
+              (part === "month" || +r.date.slice(-2) >= p.first),
+          );
+          return `<div class="calc-row"><span>Spent this ${part}</span>${outlook.drill(category, included, usd(part === "week" ? p.week : p.spent, true), part === "week" ? m + " · days " + p.first + "–" + p.last : label(m))}</div>`;
+        })
+        .join(
+          "",
+        )}<small>Monthly budget ${usd(limit, true)}</small>${calcRow(p.left < 0 ? "Over monthly budget" : "Left this month", Math.abs(p.left))}
       ${action("whatif", "Preview a purchase", category)}</article>`;
         })
         .join("") +
@@ -281,12 +295,28 @@ const spendingTools = (() => {
       : "<p>A month-to-month comparison needs ledger activity in both months.</p>";
     return `<article><h2>Spending trends</h2><div class="trend-controls">${field("Category", `<select data-trend="category"><option value="">All spending</option>${options(cats, trendCategory)}</select>`)}
       ${field("History", `<select data-trend="length">${[3, 6, 12].map((n) => `<option value="${n}" ${n === trendLength ? "selected" : ""}>${n} months</option>`)}</select>`)}</div>
-      <small>${month === date.slice(0, 7) ? "Each month through day " + Number(date.slice(-2)) : "Calendar months"} · posted activity</small>${driver}
+      ${outlook.spendChart(data(), trendCategory, month >= date.slice(0, 7) ? date : month + "-" + monthEnd(month))}
+      <h2>Compare months</h2><small>${month === date.slice(0, 7) ? "Each month through day " + Number(date.slice(-2)) : "Calendar months"} · posted activity</small>${driver}
       ${periods
         .map(
-          (
-            p,
-          ) => `<div class="trend-row"><b>${label(p.month)}</b><span>${p.observed ? usd(net(p), true) : "No ledger activity"}</span>
+          (p) => `<div class="trend-row"><b>${label(p.month)}</b><span>${
+            p.observed
+              ? outlook.drill(
+                  trendCategory || "Monthly spending",
+                  data().filter(
+                    (r) =>
+                      posted(r) &&
+                      r.date.startsWith(p.month) &&
+                      r.date <= date &&
+                      (!trendCategory || r.cat === trendCategory) &&
+                      (month !== date.slice(0, 7) ||
+                        +r.date.slice(-2) <= +date.slice(-2)),
+                  ),
+                  usd(net(p), true),
+                  label(p.month),
+                )
+              : "No ledger activity"
+          }</span>
       ${p.observed ? `<progress max="${peak}" value="${Math.abs(net(p))}" aria-label="Magnitude of monthly net spending"></progress><small>${p.count} purchases · ${avg(p)} average · ${usd(p.credits, true)} in credits</small>` : ""}</div>`,
         )
         .join("")}
@@ -466,7 +496,7 @@ const spendingTools = (() => {
   return {
     load,
     homeAlert,
-    activeBudgets: () => (available || preview()) ? book().budgets : [],
+    activeBudgets: () => (available || preview() ? book().budgets : []),
     budgets,
     trends,
     handle,

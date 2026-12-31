@@ -411,7 +411,7 @@ function accountDetails(a) {
  ${card && isCloud ? `<button class="link" data-spend="statement" data-value="${esc(a.ref)}">${icon("list-checks")} Check statement</button>` : ""}
  ${b.balanceError || b.error ? '<small class="sync-warning">Balance may be stale. Verify with your bank.</small>' : ""}
  ${card ? line("Statement balance", moneyLabel(bill.statement)) + line("Minimum payment", moneyLabel(bill.minimum)) + line("Due date", billDate(bill.due)) : line("Available", moneyLabel(a.available))}
- ${period ? line("Posted spending", moneyLabel(spend)) + `<small>${period.label} · ${rows.length} posted · Transfers excluded</small>` : `<button class="link" data-click="bill:${a.ref}">Set billing cycle dates</button>`}
+ ${period ? line("Posted spending", isCloud?outlook.drill(a.label+" spending",rows,moneyLabel(spend),period.label):moneyLabel(spend)) + `<small>${period.label} · ${rows.length} posted · Transfers excluded</small>` : `<button class="link" data-click="bill:${a.ref}">Set billing cycle dates</button>`}
  <details><summary>Pending activity · ${holds.length}${holds.length ? " · " + moneyLabel(held) + " in charges" : ""}</summary>${holds.map((r) => line(esc(r.name), moneyLabel(r.cents))).join("") || "<small>No pending items reported.</small>"}<small>Excluded from spending. Your bank may omit authorizations.</small></details>
  ${
    period
@@ -468,19 +468,20 @@ function explainBalances(key) {
   );
 }
 function accountsDashboard() {
+  const tools27 = isCloud ? `<article class="out-tools"><h2>Balance &amp; debt planning</h2><div class="budget-actions">${outlook.action("history","Account balance history")+outlook.action("debt","Compare debt payments")}</div></article>`:"";
   if (demo)
-    return '<article><h2>Sample workspace</h2><button class="link" data-click="switchMode">Open my workspace to view private balances</button></article>';
+    return tools27+'<article><h2>Sample workspace</h2><button class="link" data-click="switchMode">Open my workspace to view private balances</button></article>';
   const items = bank?.items || [],
     accounts = allAccounts();
   const cards = accounts.filter((a) => a.type === "credit"),
     cash = accounts.filter((a) => a.type === "depository");
   const cardMode = cycleView && cards.length;
   if (!items.length)
-    return `<article><h2>Bring your accounts together</h2><p>${esc(notice || "Connect a bank or card to view balances, pending activity and bills.")}</p><button class="primary" data-click="page:Connections">Open Connections</button></article>`;
+    return tools27+`<article><h2>Bring your accounts together</h2><p>${esc(notice || "Connect a bank or card to view balances, pending activity and bills.")}</p><button class="primary" data-click="page:Connections">Open Connections</button></article>`;
   return `<div class="balance-overview"><div><span>${icon("credit-card")}Card outstanding${infoButton("outstanding", "Card outstanding")}</span><strong>${moneyLabel(sumBalance(cards, true))}</strong></div><div><span>${icon("landmark")}Bank balances${infoButton("balances", "Bank balances")}</span><strong>${moneyLabel(sumBalance(cash))}</strong></div></div>
  <small class="balance-note">Cached USD balances for reported accounts. A dash means unavailable. Balances are separate from monthly spending.</small>
  ${items.some((b) => b.history !== "HISTORICAL_UPDATE_COMPLETE" || b.error) ? `<div class="sync-warning">${items.some((b) => b.error && b.error !== "PRODUCT_NOT_READY") ? "Sync needs attention. Check Connections." : "History is not confirmed yet. FINMAP checks again while open."} Spending may be incomplete.</div>` : ""}
- ${billsPanel()}
+ ${tools27}${billsPanel()}
  <div class="period-switch"><button data-click="period:month" aria-pressed="${!cardMode}">Calendar month</button><button data-click="period:cycle" aria-pressed="${!!cardMode}" ${!cards.length ? "disabled" : ""}>Card billing cycle</button></div>
  ${!cardMode || cash.length ? `<div class="line month-change"><button data-click="shift:-1" aria-label="Previous month">${icon("chevron-left")}</button>${cardMode ? "Deposits · " : ""}${label(month)}<button data-click="shift:1" aria-label="Next month">${icon("chevron-right")}</button></div>` : ""}
  ${accounts.length ? `<div class="account-grid">${[...cards, ...cash].map(accountDetails).join("")}</div>` : "<article>Waiting for account details. Select Sync now to check Plaid.</article>"}

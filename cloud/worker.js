@@ -2,7 +2,14 @@ import "../categories.js";
 import { interfaceResponse, latestVersion } from "./interface.js";
 import { auth, cookies, getSession } from "./auth.js";
 import { plaidSetup } from "./plaid-setup.js";
-import { banking, ready, sync, withPlaid, configurePlaid } from "./banks.js";
+import {
+  balanceHistory,
+  banking,
+  ready,
+  sync,
+  withPlaid,
+  configurePlaid,
+} from "./banks.js";
 import { check, read, write } from "./store.js";
 const reply = (data, status = 200, headers = {}) =>
   Response.json(data, {
@@ -119,6 +126,41 @@ export default {
       if (path === "session") return reply({ active: !!session });
       check(session, "Please unlock FINMAP again.", 401);
 
+      if (path === "balance-history") return reply(await balanceHistory(env));
+      if (path === "recurring-scenario")
+        return reply(await read(env, "recurring-scenario", null));
+      if (path === "save-recurring-scenario") {
+        const { title, direction, amount, freq, start, days, rev } = body;
+        check(
+          typeof title === "string" &&
+            title.trim().length > 0 &&
+            title.length <= 64 &&
+            ["save", "cost"].includes(direction) &&
+            Number.isSafeInteger(amount) &&
+            amount > 0 &&
+            amount <= 1e11 &&
+            ["weekly", "fortnight", "monthly"].includes(freq) &&
+            [7, 30, 90].includes(days) &&
+            typeof start === "string" &&
+            /^\d{4}-\d\d-\d\d$/.test(start) &&
+            Number.isFinite(Date.parse(start)) &&
+            new Date(start).toISOString().slice(0, 10) === start &&
+            Number.isSafeInteger(rev) &&
+            rev >= 0,
+          "Check recurring scenario fields.",
+          400,
+        );
+        return reply({
+          rev: await write(env, "recurring-scenario", rev, {
+            title: title.trim(),
+            direction,
+            amount,
+            freq,
+            start,
+            days,
+          }),
+        });
+      }
       if (path === "weekly-review")
         return reply(
           await read(env, "weekly-review", {

@@ -135,6 +135,7 @@ function openMenu() {
   modal("Menu", `<div class="more-pages">${links.join("")}</div>`);
 }
 function render() {
+  if(isCloud) outlook.reset();
   $("nav").innerHTML =
     Object.entries(pages)
       .map(
@@ -255,7 +256,7 @@ function explainMetric(key) {
       ? netRows(t, name)
       : [...grouped]
           .sort((a, b) => b[1] - a[1])
-          .map(([cat, value]) => calcRow(cat, value))
+          .map(([cat,value])=>key==="expenses" && isCloud ? `<div class="calc-row"><span>${esc(cat)}</span>${outlook.drill(cat,rows.filter(r=>r.cat===cat),usd(value,true),label(month))}</div>`:calcRow(cat,value))
           .join("") + calcRow(name, t[key], "", true);
   showCalculation(
     name,
@@ -286,7 +287,7 @@ function cards(t) {
             return j ? ` S${x - 9} ${y} ${x} ${y}` : `M0 ${y}`;
           })
           .join("");
-        return `<article><div class="metric"><b>${icon(["arrow-down-left", "arrow-up-right", "piggy-bank"][i])}</b>${k}${infoButton(key, k)}</div><strong>${usd(n, true)}</strong><small>${prev ? `<em>${n >= prev ? "↑" : "↓"} ${Math.abs(((n - prev) / prev) * 100).toFixed(1)}%</em> vs last month` : "No prior comparison"}</small><svg class="spark" viewBox="0 0 120 56"><defs><linearGradient id="g${i}" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path d="${path} L120 56H0Z" fill="url(#g${i})"/><path d="${path}" stroke="currentColor" stroke-width="3" fill="none"/></svg></article>`;
+        return `<article><div class="metric"><b>${icon(["arrow-down-left", "arrow-up-right", "piggy-bank"][i])}</b>${k}${infoButton(key, k)}</div><strong>${key==="expenses" && isCloud ? outlook.drill("Monthly expenses",at(month),usd(n,true),label(month)):usd(n, true)}</strong><small>${prev ? `<em>${n >= prev ? "↑" : "↓"} ${Math.abs(((n - prev) / prev) * 100).toFixed(1)}%</em> vs last month` : "No prior comparison"}</small><svg class="spark" viewBox="0 0 120 56"><defs><linearGradient id="g${i}" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path d="${path} L120 56H0Z" fill="url(#g${i})"/><path d="${path}" stroke="currentColor" stroke-width="3" fill="none"/></svg></article>`;
       })
       .join("") +
     "</div>"
@@ -330,7 +331,7 @@ function breakdown(rows) {
     start = end;
     return s;
   });
-  return `<article><div class="line"><h2>Spending by category</h2><button class="link" data-click="categories">${icon("tags")} Categories</button></div><div class="break"><div class="ring" style="background:conic-gradient(${stops.join(",") || "#eee,#eee"})"><div><small>Spending</small><h2>${usd(sum)}</h2></div></div><div class="legend">${list.map(([k, n]) => `<button data-click="category:${esc(k)}"><span style="color:${categories[k][2]}">${icon(categories[k][1])}</span>${esc(k)}<b>${usd(n)}</b></button>`).join("") || "No spending yet"}</div></div></article>`;
+  return `<article><div class="line"><h2>Spending by category</h2><button class="link" data-click="categories">${icon("tags")} Categories</button></div><div class="break"><div class="ring" style="background:conic-gradient(${stops.join(",") || "#eee,#eee"})"><div><small>Spending</small><h2>${isCloud? outlook.drill("Spending by category",rows.filter(r=>list.some(([k])=>k===r.cat)),usd(sum),label(month)):usd(sum)}</h2></div></div><div class="legend">${list.map(([k, n]) => `<button data-click="category:${esc(k)}"><span style="color:${categories[k][2]}">${icon(categories[k][1])}</span>${esc(k)}<b>${usd(n)}</b></button>`).join("") || "No spending yet"}</div></div></article>`;
 }
 function table(rows, limit) {
   return (
@@ -668,6 +669,10 @@ async function save(next, importing, m) {
 // Data attributes are inert. Only these explicit UI actions can run.
 if (typeof document !== "undefined") {
   document.addEventListener("click", (event) => {
+    const drill = event.target.closest("button[data-drill]");
+    if(isCloud && drill)return outlook.breakdown(drill.dataset.drill);
+    const tool27 = event.target.closest("button[data-outlook]");
+    if(isCloud && tool27)return outlook.handle(tool27.dataset.outlook);
     const weekly = event.target.closest("button[data-week]");
     if(isCloud && weekly) return weeklyReview.action(weekly.dataset.week,weekly.dataset.key);
     const tool = event.target.closest("button[data-spend]");
@@ -767,6 +772,7 @@ if (typeof document !== "undefined") {
     }
   });
   document.addEventListener("change", ({ target }) => {
+    if(isCloud && target.name==="expenseRange"){outlook.setRange(target.value);render();return;}
     if (isCloud && target.dataset.trend) return spendingTools.change(target.dataset.trend,target.value);
     if (
       (target.id === "bankCat" || target.dataset.change?.startsWith("cat:")) &&

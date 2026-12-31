@@ -1204,3 +1204,13 @@ section details summary{cursor:pointer}.taggable-row>button.link{margin:-3px 0 5
 
 .week-layout{display:grid;gap:16px}.week-layout article{min-width:0;margin:0}
 @media(min-width:1000px){.week-layout{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.week-layout article:first-child,.week-layout article:nth-child(2){align-self:stretch}.week-layout article:last-child{grid-column:1/-1}}
+
+.out-tools{background:linear-gradient(118deg,#d2f7ea,#ece6ff)}
+.expense-value{display:inline-block;vertical-align:baseline;font:inherit;color:inherit;padding:0;background:none;text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:4px}
+.expense-value:hover,.expense-value:focus-visible{background:#e8ddff;color:#432684}
+.out-chart{margin:16px 0;padding:16px;border:1px solid #e5dff1;border-radius:16px;background:#faf9ff}
+.out-chart label,.out-chart select{display:block}.out-chart select{border:1px solid #cfc7df;padding:7px;border-radius:8px}
+.expense-bars{display:flex;gap:2px;align-items:end;height:105px;padding:4px;border-bottom:1px solid #c9bedb}
+.expense-bars>div{flex:1;min-width:0;height:100%;display:flex;align-items:end}.expense-bars .expense-value{width:100%;min-width:0;height:100%;position:relative;overflow:hidden;color:transparent;font-size:0}
+.expense-bars .expense-value:after{content:"";position:absolute;bottom:0;left:0;right:0;height:var(--bar);background:var(--tone);border-radius:3px 3px 0 0}
+.history-plot{width:100%;height:132px;background:#effaf7;border-radius:10px}
